@@ -374,32 +374,35 @@
   visibility: visible !important;
 }
 
-/* SG-Admin sidebar */
+/* SG-Admin & SG-Agent sidebars */
 .sg-admin-sidebar {
   background: linear-gradient(
     180deg,
-    hsl(206, 82%, 32%) 0%,
-    hsl(206, 82%, 42%) 45%,
-    hsl(210, 70%, 28%) 100%
+    hsl(206, 82%, 30%) 0%,
+    hsl(206, 80%, 38%) 50%,
+    hsl(210, 72%, 26%) 100%
   );
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.sg-admin-nav-active {
+.sg-admin-nav-active,
+.sg-panel-nav-active {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0.12) 100%
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.1) 100%
   );
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .sg-agent-sidebar {
   background: linear-gradient(
     180deg,
-    hsl(199, 80%, 30%) 0%,
-    hsl(199, 72%, 40%) 50%,
-    hsl(210, 65%, 26%) 100%
+    hsl(199, 80%, 28%) 0%,
+    hsl(199, 72%, 37%) 50%,
+    hsl(210, 68%, 24%) 100%
   );
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Thin overlay scrollbar for admin/agent sidebar nav */

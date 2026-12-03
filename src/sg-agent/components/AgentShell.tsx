@@ -2,17 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { AgentSidebar } from "@/sg-agent/components/AgentSidebar";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import {
-  IconChevronDown,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-  IconLogout,
-  IconMenu2,
-  IconX,
-} from "@tabler/icons-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { clearToken, getAuthUser, type AuthUser } from "@/sg-agent/lib/api";
+import { PanelShell } from "@/components/panel/PanelShell";
 
 function displayName(user: AuthUser | null): string {
   if (!user) return "—";
@@ -20,91 +12,31 @@ function displayName(user: AuthUser | null): string {
 }
 
 export function AgentShell({ children }: { children: React.ReactNode }) {
-  const [desktopOpen, setDesktopOpen] = useState(true);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [authUser, setAuthUserState] = useState<AuthUser | null>(null);
-  const pathname = usePathname();
   const router = useRouter();
-  const mainRef = React.useRef<HTMLElement>(null);
 
   useEffect(() => {
     queueMicrotask(() => setAuthUserState(getAuthUser()));
   }, []);
 
-  useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
-    setMobileOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [mobileOpen]);
+  const handleLogout = () => {
+    clearToken();
+    router.push("/login");
+  };
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-gradient-to-br from-slate-50 via-white to-sky-50">
-      {mobileOpen && (
-        <button
-          type="button"
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
-          aria-label="Close sidebar"
-          onClick={() => setMobileOpen(false)}
-        />
+    <PanelShell
+      panelTitle="Agent Panel"
+      userName={displayName(authUser)}
+      userSubtext={authUser?.email}
+      onLogout={handleLogout}
+      shellBgClassName="bg-gradient-to-br from-slate-50 via-white to-sky-50"
+      contentMaxWidthClassName="max-w-5xl"
+      renderSidebar={(closeMobile) => (
+        <AgentSidebar onNavigate={closeMobile} onCloseMobile={closeMobile} />
       )}
-
-      <aside
-        className={`z-40 shrink-0 overflow-hidden transition-[width,transform] duration-300 ease-out max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-64 ${
-          mobileOpen ? "max-lg:translate-x-0" : "max-lg:-translate-x-full"
-        } ${desktopOpen ? "lg:w-64" : "lg:w-0"}`}
-      >
-        <div className="flex h-full w-64 flex-col overflow-hidden shadow-xl">
-          <AgentSidebar />
-        </div>
-      </aside>
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-white/80 px-3 shadow-sm backdrop-blur-md sm:px-6">
-          <button
-            type="button"
-            onClick={() => setMobileOpen((o) => !o)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted lg:hidden"
-            aria-label="Toggle sidebar"
-          >
-            {mobileOpen ? <IconX className="h-5 w-5" /> : <IconMenu2 className="h-5 w-5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDesktopOpen((o) => !o)}
-            className="hidden h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted lg:flex"
-            aria-label="Toggle sidebar"
-          >
-            {desktopOpen ? <IconLayoutSidebarLeftCollapse className="h-5 w-5" /> : <IconLayoutSidebarLeftExpand className="h-5 w-5" />}
-          </button>
-          <div className="flex min-w-0 flex-1 items-center justify-end">
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted sm:px-3">
-                <span className="max-w-[140px] truncate sm:max-w-[180px]">{displayName(authUser)}</span>
-                <IconChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content className="min-w-[180px] rounded-lg border border-border bg-background p-1 shadow-lg" sideOffset={6} align="end">
-                  <DropdownMenu.Item className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted" onSelect={() => { clearToken(); router.push("/login"); }}>
-                    <IconLogout className="h-4 w-4" />
-                    Log out
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-          </div>
-        </header>
-        <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-auto p-4 sm:p-6" id="main-content">
-          <div key={pathname} className="mx-auto min-w-0 max-w-5xl break-words">{children}</div>
-        </main>
-      </div>
-    </div>
+    >
+      {children}
+    </PanelShell>
   );
 }

@@ -20,6 +20,7 @@ export interface AgentSidebarNavSection {
   href: string;
   icon: React.ElementType;
   items: AgentSidebarNavItem[];
+  matchPrefixes?: string[];
 }
 
 export type AgentSidebarNavEntry = AgentSidebarNavItem | AgentSidebarNavSection;
@@ -59,6 +60,7 @@ export const agentSidebarNav: AgentSidebarNavEntry[] = [
     title: "Insurance",
     href: "/agent/insurance/motor",
     icon: IconShield,
+    matchPrefixes: ["/agent/insurance"],
     items: [
       { title: "Motor Apply", href: "/agent/insurance/motor" },
       { title: "Summary", href: "/agent/insurance/summary" },

@@ -36,6 +36,7 @@ export interface SidebarNavSection {
   items: SidebarNavItem[];
   permission?: string | string[];
   badgeKey?: SidebarBadgeKey;
+  matchPrefixes?: string[];
 }
 
 export type SidebarNavEntry = SidebarNavItem | SidebarNavSection;
@@ -56,6 +57,7 @@ export const sidebarNav: SidebarNavEntry[] = [
     href: "/admin/teams",
     icon: IconHierarchy,
     permission: "admin:team:get",
+    matchPrefixes: ["/admin/teams"],
     items: [
       { title: "Members", href: "/admin/teams", permission: "admin:team:get", exact: true },
       { title: "Tree", href: "/admin/teams/tree", permission: "admin:team:get" },
@@ -67,6 +69,7 @@ export const sidebarNav: SidebarNavEntry[] = [
     icon: IconUsersGroup,
     permission: "admin:agent:get",
     badgeKey: "pendingAgents",
+    matchPrefixes: ["/admin/agents"],
     items: [
       {
         title: "Members",
@@ -89,6 +92,7 @@ export const sidebarNav: SidebarNavEntry[] = [
     href: "/admin/commissions/rules",
     icon: IconCoin,
     permission: "admin:commission:get",
+    matchPrefixes: ["/admin/commissions"],
     items: [
       { title: "Rules", href: "/admin/commissions/rules", permission: "admin:commission:get" },
       { title: "Ledger", href: "/admin/commissions/ledger", permission: "admin:commission:get" },
@@ -180,6 +184,7 @@ export const sidebarNav: SidebarNavEntry[] = [
     href: "/admin/insurance/motor",
     icon: IconShield,
     permission: "admin:choice-connect:get",
+    matchPrefixes: ["/admin/insurance"],
     items: [
       {
         title: "Motor Apply",
@@ -203,6 +208,7 @@ export const sidebarNav: SidebarNavEntry[] = [
     href: "/admin/properties",
     icon: IconBuildingSkyscraper,
     permission: "admin:property:get",
+    matchPrefixes: ["/admin/properties"],
     items: [
       { title: "Listings", href: "/admin/properties", permission: "admin:property:get", exact: true },
       { title: "Add Property", href: "/admin/properties/new", permission: "admin:property:create" },

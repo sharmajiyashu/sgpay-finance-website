@@ -9,7 +9,7 @@ export function PendingCountBadge({
 
   return (
     <span
-      className={`inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-900 ${className}`}
+      className={`inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-slate-900 ${className}`}
     >
       {count > 99 ? "99+" : count}
     </span>
