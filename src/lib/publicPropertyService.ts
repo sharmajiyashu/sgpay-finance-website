@@ -37,7 +37,7 @@ export interface ApiProperty {
   builderDescription?: string;
 }
 
-const PLACEHOLDER_IMAGE = "/img/projects/carousel-1.jpg";
+const PLACEHOLDER_IMAGE = "/img/carousel-1.jpg";
 
 export function mapApiPropertyToProject(p: ApiProperty): Project {
   const images = (p.images || []).filter(Boolean);

@@ -26,6 +26,7 @@ export interface ChoiceConnectOnboardApiClient {
 interface ChoiceConnectOnboardPanelProps {
   api: ChoiceConnectOnboardApiClient;
   defaultOprId?: string;
+  hideTitle?: boolean;
 }
 
 function splitFullName(fullName: string): { firstName: string; lastName: string } {
@@ -37,6 +38,7 @@ function splitFullName(fullName: string): { firstName: string; lastName: string 
 export function ChoiceConnectOnboardPanel({
   api,
   defaultOprId = "",
+  hideTitle = false,
 }: ChoiceConnectOnboardPanelProps) {
   const queryClient = useQueryClient();
   const [userType, setUserType] = useState<"agent" | "team">("agent");
@@ -146,8 +148,12 @@ export function ChoiceConnectOnboardPanel({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Choice Connect Onboarding</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        {!hideTitle && (
+          <h1 className="text-2xl font-semibold text-foreground">
+            Choice Connect Onboarding
+          </h1>
+        )}
+        <p className={!hideTitle ? "mt-1 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>
           Register agents and team members with Choice Connect so their name appears as the
           referrer on partner APIs, referral links, and loan or credit-card applications.
         </p>

@@ -6,6 +6,10 @@ import {
   buildWidgetPartnerConfig,
   validateWidgetConfig,
 } from "@/lib/choiceConnect/widgetConfig";
+import {
+  extractWidgetLeadFromMessage,
+  type CapturedWidgetLead,
+} from "@/lib/choiceConnect/widgetEvents";
 
 interface ChoiceConnectWidgetProps {
   config: ChoiceWidgetConfig;
@@ -14,6 +18,7 @@ interface ChoiceConnectWidgetProps {
   uuid?: string;
   containerId?: string;
   className?: string;
+  onLeadEvent?: (lead: CapturedWidgetLead) => void;
 }
 
 export function ChoiceConnectWidget({
@@ -22,13 +27,42 @@ export function ChoiceConnectWidget({
   uuid,
   containerId,
   className = "",
+  onLeadEvent,
 }: ChoiceConnectWidgetProps) {
   const resolvedContainerId =
     containerId ||
     (productType === "credit-card" ? "creditCardWidgetContainer" : "loanWidgetContainer");
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const onLeadEventRef = useRef(onLeadEvent);
+  const seenKeysRef = useRef(new Set<string>());
   const configError = validateWidgetConfig(config);
+
+  useEffect(() => {
+    onLeadEventRef.current = onLeadEvent;
+  }, [onLeadEvent]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      const captured = extractWidgetLeadFromMessage(event);
+      if (!captured) return;
+      const dedupeKey = [
+        captured.uuid || "",
+        captured.customerMobile || "",
+        captured.customerEmail || "",
+      ]
+        .join("|")
+        .toLowerCase();
+      if (!dedupeKey.replace(/\|/g, "") || seenKeysRef.current.has(dedupeKey)) {
+        return;
+      }
+      seenKeysRef.current.add(dedupeKey);
+      onLeadEventRef.current?.(captured);
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
 
   useEffect(() => {
     if (configError) return;
@@ -105,11 +139,12 @@ export function ChoiceConnectWidget({
       document.body.appendChild(scriptElement);
     };
 
+    const container = containerRef.current;
     loadWidgetScript();
 
     return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = "";
+      if (container) {
+        container.innerHTML = "";
       }
     };
   }, [config, productType, uuid, resolvedContainerId, configError]);

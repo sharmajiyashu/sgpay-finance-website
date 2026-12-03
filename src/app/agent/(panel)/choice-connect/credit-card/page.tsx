@@ -1,17 +1,16 @@
 "use client";
 
-import { ChoiceConnectApplyPanel } from "@/components/choice-connect/ChoiceConnectApplyPanel";
+import { ChoiceConnectWorkspace } from "@/components/choice-connect/ChoiceConnectWorkspace";
 import { agentChoiceConnectApi } from "@/sg-agent/lib/services/choiceConnectService";
 import { getAgentCommissionRates } from "@/sg-agent/lib/services/commissionService";
 
 export default function AgentCreditCardApplyPage() {
   return (
-    <ChoiceConnectApplyPanel
+    <ChoiceConnectWorkspace
+      mode="agent"
+      productMode="credit-card"
+      initialTab="apply"
       api={agentChoiceConnectApi}
-      queryScope="agent"
-      productType="credit-card"
-      title="Apply Credit Card"
-      description="Start a credit card application for your customer."
       getRates={getAgentCommissionRates}
     />
   );

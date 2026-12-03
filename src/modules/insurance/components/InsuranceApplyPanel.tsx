@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MotorInsuranceWidget } from "@/modules/insurance/components/MotorInsuranceWidget";
+import { LeadAttributionTracker } from "@/components/choice-connect/LeadAttributionTracker";
 import { validateMotorWidgetConfig } from "@/modules/insurance/widgetConfig";
+import type { CapturedWidgetLead } from "@/lib/choiceConnect/widgetEvents";
 import type {
   CreateInsuranceLeadInput,
   InsuranceVehicleType,
@@ -40,6 +42,7 @@ export function InsuranceApplyPanel({
   applyBasePath,
   getRates,
 }: InsuranceApplyPanelProps) {
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const resumeUuid =
     searchParams.get("uuid")?.trim() ||
@@ -48,6 +51,27 @@ export function InsuranceApplyPanel({
     "";
   const vehicleType = readVehicleTypeFromSearch(searchParams);
   const [switching, setSwitching] = useState(false);
+
+  const handleWidgetLead = useCallback(
+    (captured: CapturedWidgetLead) => {
+      if (!api.createLead) return;
+      void api
+        .createLead({
+          customerName: captured.customerName,
+          customerPhone: captured.customerMobile,
+          customerEmail: captured.customerEmail,
+          uuid: captured.uuid,
+          metadata: { vehicleType, capturedFrom: "widget-postmessage" },
+        })
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ["insurance-summary"] });
+        })
+        .catch(() => {
+          // Best-effort auto tracking
+        });
+    },
+    [api, queryClient, vehicleType]
+  );
 
   const {
     data: widgetConfig,
@@ -174,6 +198,20 @@ export function InsuranceApplyPanel({
         </p>
       )}
 
+      {api.createLead && !configError && (
+        <LeadAttributionTracker
+          invalidateKeys={[["insurance-summary"]]}
+          onSaveLead={(lead) =>
+            api.createLead!({
+              customerName: lead.customerName,
+              customerPhone: lead.customerPhone,
+              customerEmail: lead.customerEmail,
+              metadata: { vehicleType, capturedFrom: "panel-tracker" },
+            })
+          }
+        />
+      )}
+
       {configError ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           {configError}
@@ -184,6 +222,7 @@ export function InsuranceApplyPanel({
           config={widgetConfig}
           vehicleType={vehicleType}
           uuid={resumeUuid || undefined}
+          onLeadEvent={handleWidgetLead}
         />
       )}
     </div>

@@ -161,7 +161,7 @@ export default function ServicePage() {
                   <div className="row g-4">
                     <div className="col-md-6" style={{ minHeight: "350px" }}>
                       <div className="position-relative h-100">
-                        <img className="position-absolute rounded w-100 h-100" src="/img/projects/carousel-1.jpg" style={{ objectFit: "cover" }} alt="Real Estate Projects" onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
+                        <img className="position-absolute rounded w-100 h-100" src="/img/carousel-1.jpg" style={{ objectFit: "cover" }} alt="Real Estate Projects" onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
                       </div>
                     </div>
                     <div className="col-md-6">

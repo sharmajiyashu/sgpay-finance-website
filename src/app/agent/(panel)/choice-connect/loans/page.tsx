@@ -1,17 +1,17 @@
 "use client";
 
-import { ChoiceConnectApplyPanel } from "@/components/choice-connect/ChoiceConnectApplyPanel";
+import { ChoiceConnectWorkspace } from "@/components/choice-connect/ChoiceConnectWorkspace";
 import { agentChoiceConnectApi } from "@/sg-agent/lib/services/choiceConnectService";
+import { getAgentCommissionRates } from "@/sg-agent/lib/services/commissionService";
 
 export default function AgentLoansApplyPage() {
   return (
-    <ChoiceConnectApplyPanel
+    <ChoiceConnectWorkspace
+      mode="agent"
+      productMode="loans"
+      initialTab="apply"
       api={agentChoiceConnectApi}
-      queryScope="agent-loan"
-      productType="personal-loan"
-      allowLoanProductSelect
-      title="Apply Loan"
-      description="Start a loan application for your customer. Your name is sent as the referrer on Choice Connect."
+      getRates={getAgentCommissionRates}
     />
   );
 }

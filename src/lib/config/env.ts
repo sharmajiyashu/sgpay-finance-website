@@ -109,6 +109,7 @@ export const ADMIN_API_PATHS = {
   enquiryById: (id: string) => `/enquiries/${id}`,
   userById: (id: string) => `/users/${id}`,
   agents: "/agents",
+  agentsTree: "/agents/tree",
   agentById: (id: string) => `/agents/${id}`,
   agentStatus: (id: string) => `/agents/${id}/status`,
   agentKyc: (id: string) => `/agents/${id}/kyc`,

@@ -32,6 +32,7 @@ function toPanelEntries(
           href: item.href,
           icon: item.icon,
           exact: item.exact,
+          matchPrefixes: item.matchPrefixes,
           badgeCount: readSidebarBadge(counts, item.badgeKey),
         })),
       };
@@ -42,6 +43,7 @@ function toPanelEntries(
       href: entry.href,
       icon: entry.icon,
       exact: entry.exact,
+      matchPrefixes: entry.matchPrefixes,
       badgeCount: readSidebarBadge(counts, entry.badgeKey),
     };
   });

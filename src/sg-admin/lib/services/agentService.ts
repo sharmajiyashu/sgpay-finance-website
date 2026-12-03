@@ -1,7 +1,9 @@
 import type { Agent } from "@/sg-admin/lib/types/agent";
 import type { CreateTreeNode, CreateTreeStats } from "@/sg-admin/lib/types/create-tree";
+import type { TeamTreeNode } from "@/sg-admin/lib/types/hierarchy";
 import { get, patch, post } from "@/sg-admin/lib/api";
 import { ADMIN_API_PATHS } from "@/lib/config/env";
+import { extractTeamList } from "@/sg-admin/lib/team-utils";
 
 export interface AgentDetailResponse {
   agent: Agent;
@@ -16,6 +18,28 @@ export interface AgentListResponse {
 
 export async function getAgents(url: string): Promise<AgentListResponse> {
   return get<AgentListResponse>(url);
+}
+
+export async function getAgentTree(): Promise<{ tree: TeamTreeNode[]; total: number }> {
+  try {
+    const data = await get<{ tree?: TeamTreeNode[]; total?: number } | TeamTreeNode[]>(
+      ADMIN_API_PATHS.agentsTree
+    );
+    if (Array.isArray(data)) {
+      return { tree: data, total: data.length };
+    }
+    const tree = Array.isArray(data?.tree) ? data.tree : extractTeamList(data);
+    return { tree, total: data?.total ?? tree.length };
+  } catch {
+    const data = await get<{ tree?: TeamTreeNode[]; total?: number } | TeamTreeNode[]>(
+      ADMIN_API_PATHS.teamsTree
+    );
+    if (Array.isArray(data)) {
+      return { tree: data, total: data.length };
+    }
+    const tree = Array.isArray(data?.tree) ? data.tree : extractTeamList(data);
+    return { tree, total: data?.total ?? tree.length };
+  }
 }
 
 export async function createAgent(body: {

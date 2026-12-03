@@ -1,28 +1,37 @@
 "use client";
 
-import { Suspense, useCallback } from "react";
+import type React from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IconCopy, IconExternalLink, IconLink } from "@tabler/icons-react";
+import {
+  IconCopy,
+  IconExternalLink,
+  IconHierarchy,
+  IconLink,
+  IconList,
+  IconPlus,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { twMerge } from "tailwind-merge";
 import { EnquiriesPanel, type EnquiriesPanelApi } from "@/sg-admin/components/EnquiriesPanel";
 import { RoarEnquiryCreateForm } from "@/components/roar/RoarEnquiryCreateForm";
 import type { RoarReferralLink } from "@/components/roar/RoarReferralLinkPanel";
 import { buildRoarReferralUrl } from "@/lib/config/env";
 import { CommissionRatesCard } from "@/components/commissions/CommissionRatesCard";
 import type { CommissionRatesResponse } from "@/sg-admin/lib/services/commissionService";
+import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
 
-const TABS = [
-  { id: "list", label: "List" },
-  { id: "create", label: "Create" },
-  { id: "referral", label: "Referral" },
-] as const;
+export type RoarTabId = "list" | "create" | "referral" | "tree";
 
-type TabId = (typeof TABS)[number]["id"];
-
-function isTab(value: string | null): value is TabId {
-  return value === "list" || value === "create" || value === "referral";
+function resolveRoarTab(
+  value: string | null,
+  initialTab: RoarTabId,
+  hasTree: boolean
+): RoarTabId {
+  if (value === "list" || value === "create" || value === "referral") return value;
+  if (value === "tree" && hasTree) return "tree";
+  if (initialTab === "tree" && !hasTree) return "list";
+  return initialTab;
 }
 
 export function RoarBankEnquiryWorkspace(props: {
@@ -44,6 +53,8 @@ export function RoarBankEnquiryWorkspace(props: {
     serviceSlug: string;
   };
   getRates?: () => Promise<CommissionRatesResponse>;
+  treePanel?: React.ReactNode;
+  initialTab?: RoarTabId;
 }) {
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
@@ -61,6 +72,8 @@ function RoarBankEnquiryWorkspaceInner({
   invalidateKeys,
   listPanel,
   getRates,
+  treePanel,
+  initialTab = "list",
 }: {
   title: string;
   subtitle: string;
@@ -80,96 +93,111 @@ function RoarBankEnquiryWorkspaceInner({
     serviceSlug: string;
   };
   getRates?: () => Promise<CommissionRatesResponse>;
+  treePanel?: React.ReactNode;
+  initialTab?: RoarTabId;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const tab = isTab(searchParams.get("tab")) ? (searchParams.get("tab") as TabId) : "list";
+  const tabParam = searchParams.get("tab");
+  const hasTree = Boolean(treePanel);
+
+  const [tab, setTabState] = useState<RoarTabId>(() =>
+    resolveRoarTab(tabParam, initialTab, hasTree)
+  );
+
+  useEffect(() => {
+    queueMicrotask(() =>
+      setTabState(resolveRoarTab(tabParam, initialTab, hasTree))
+    );
+  }, [tabParam, initialTab, hasTree]);
 
   const setTab = useCallback(
-    (next: TabId) => {
+    (next: RoarTabId) => {
+      setTabState(next);
+      const basePath = pathname.endsWith("/roar-referral-tree")
+        ? pathname.replace(/\/roar-referral-tree$/, "/roar-bank-enquiry")
+        : pathname;
       const params = new URLSearchParams(searchParams.toString());
       if (next === "list") params.delete("tab");
       else params.set("tab", next);
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      router.replace(query ? `${basePath}?${query}` : basePath, { scroll: false });
     },
     [pathname, router, searchParams]
   );
 
+  const tabs: PanelTabItem<RoarTabId>[] = [
+    { id: "list", label: "List", icon: IconList },
+    { id: "create", label: "Create", icon: IconPlus },
+    { id: "referral", label: "Referral", icon: IconLink },
+    ...(hasTree
+      ? [{ id: "tree" as const, label: "Referral Tree", icon: IconHierarchy }]
+      : []),
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+    <div className="space-y-5">
+      <div>
         <h1 className="text-2xl font-bold text-foreground">{title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="flex flex-wrap gap-1 border-b border-border bg-muted/30 p-2">
-          {TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={twMerge(
-                "rounded-xl px-4 py-2 text-sm font-medium",
-                tab === item.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-background hover:text-foreground"
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
+      <PanelTabs
+        tabs={tabs}
+        activeTab={tab}
+        onChange={setTab}
+        ariaLabel="Roar Bank sections"
+      />
+
+      <div className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+        <div className={tab === "list" ? "block" : "hidden"}>
+          <EnquiriesPanel
+            hideHeader
+            defaultStatus=""
+            categoryId={listPanel.categoryId}
+            serviceSlug={listPanel.serviceSlug}
+            readOnly={listPanel.readOnly}
+            queryKeyPrefix={listPanel.queryKeyPrefix}
+            api={listPanel.api}
+          />
         </div>
 
-        <div className="p-5 sm:p-6">
-          <div className={tab === "list" ? "block" : "hidden"}>
-            <EnquiriesPanel
-              hideHeader
-              defaultStatus=""
-              categoryId={listPanel.categoryId}
-              serviceSlug={listPanel.serviceSlug}
-              readOnly={listPanel.readOnly}
-              queryKeyPrefix={listPanel.queryKeyPrefix}
-              api={listPanel.api}
+        {tab === "create" ? (
+          <div className="space-y-5">
+            {getRates ? (
+              <CommissionRatesCard
+                getRates={getRates}
+                queryKey={["commission-rates", queryScope]}
+                highlight="roar"
+                title="Your Roar Bank commission"
+                description="You earn this when a customer completes a Roar Bank enquiry from your create or referral flow."
+              />
+            ) : null}
+            <RoarEnquiryCreateForm
+              createEnquiry={createEnquiry}
+              invalidateKeys={invalidateKeys}
+              onCreated={() => setTab("list")}
             />
           </div>
+        ) : null}
 
-          {tab === "create" ? (
-            <div className="space-y-5">
-              {getRates ? (
-                <CommissionRatesCard
-                  getRates={getRates}
-                  queryKey={["commission-rates", queryScope]}
-                  highlight="roar"
-                  title="Your Roar Bank commission"
-                  description="You earn this when a customer completes a Roar Bank enquiry from your create or referral flow."
-                />
-              ) : null}
-              <RoarEnquiryCreateForm
-                createEnquiry={createEnquiry}
-                invalidateKeys={invalidateKeys}
-                onCreated={() => setTab("list")}
+        {tab === "referral" ? (
+          <div className="space-y-5">
+            {getRates ? (
+              <CommissionRatesCard
+                getRates={getRates}
+                queryKey={["commission-rates", queryScope]}
+                highlight="roar"
+                title="Earn when you share this link"
+                description="Customers who open your referral link are attributed to you. Your Roar Bank payout is highlighted below."
               />
-            </div>
-          ) : null}
+            ) : null}
+            <ReferralPanel getLink={getLink} queryScope={queryScope} />
+          </div>
+        ) : null}
 
-          {tab === "referral" ? (
-            <div className="space-y-5">
-              {getRates ? (
-                <CommissionRatesCard
-                  getRates={getRates}
-                  queryKey={["commission-rates", queryScope]}
-                  highlight="roar"
-                  title="Earn when you share this link"
-                  description="Customers who open your referral link are attributed to you. Your Roar Bank payout is highlighted below."
-                />
-              ) : null}
-              <ReferralPanel getLink={getLink} queryScope={queryScope} />
-            </div>
-          ) : null}
-        </div>
+        {tab === "tree" && treePanel ? treePanel : null}
       </div>
     </div>
   );

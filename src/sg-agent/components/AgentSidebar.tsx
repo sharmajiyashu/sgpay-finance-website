@@ -26,6 +26,7 @@ function toAgentPanelEntries(
           title: item.title,
           href: item.href,
           icon: item.icon,
+          matchPrefixes: item.matchPrefixes,
           badgeCount: item.badgeKey === "roarPending" ? roarPending : 0,
         })),
       };
@@ -35,6 +36,7 @@ function toAgentPanelEntries(
       title: entry.title,
       href: entry.href,
       icon: entry.icon,
+      matchPrefixes: entry.matchPrefixes,
       badgeCount: entry.badgeKey === "roarPending" ? roarPending : 0,
     };
   });

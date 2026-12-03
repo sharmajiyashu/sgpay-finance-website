@@ -24,6 +24,7 @@ interface ChoiceConnectReferralLinksPanelProps {
   queryScope?: string;
   defaultAgentCode?: string;
   showAgentCodeFilter?: boolean;
+  hideTitle?: boolean;
 }
 
 const GROUP_ORDER = ["credit-card", "loan", "insurance", "other"] as const;
@@ -85,6 +86,7 @@ export function ChoiceConnectReferralLinksPanel({
   queryScope = "staff",
   defaultAgentCode = "",
   showAgentCodeFilter = false,
+  hideTitle = false,
 }: ChoiceConnectReferralLinksPanelProps) {
   const [agentCode, setAgentCode] = useState(defaultAgentCode);
 
@@ -120,8 +122,8 @@ export function ChoiceConnectReferralLinksPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          {!hideTitle && <h1 className="text-2xl font-semibold text-foreground">{title}</h1>}
+          <p className={!hideTitle ? "mt-1 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{description}</p>
           {(sharingName || sharingCode) && (
             <p className="mt-2 text-sm text-foreground">
               Sharing as:{" "}

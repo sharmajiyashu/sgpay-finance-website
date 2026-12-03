@@ -29,6 +29,7 @@ interface ChoiceConnectSummaryPanelProps {
   title?: string;
   showAllSources?: boolean;
   queryScope?: string;
+  hideTitle?: boolean;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -320,6 +321,7 @@ export function ChoiceConnectSummaryPanel({
   api,
   title = "Choice Connect Summary",
   queryScope = "summary",
+  hideTitle = false,
 }: ChoiceConnectSummaryPanelProps) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -393,8 +395,8 @@ export function ChoiceConnectSummaryPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          {!hideTitle && <h1 className="text-2xl font-semibold text-foreground">{title}</h1>}
+          <p className={!hideTitle ? "mt-1 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>
             Official Choice Connect applications — credit card, motor insurance, and
             loans. If the apply was started from admin, agent, or website, the
             referrer is shown on the same row.

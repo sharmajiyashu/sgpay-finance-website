@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChoiceConnectWidget } from "@/components/choice-connect/ChoiceConnectWidget";
+import { LeadAttributionTracker } from "@/components/choice-connect/LeadAttributionTracker";
 import { validateWidgetConfig } from "@/lib/choiceConnect/widgetConfig";
+import type { CapturedWidgetLead } from "@/lib/choiceConnect/widgetEvents";
 import type {
   ChoiceProductType,
   ChoiceWidgetConfig,
@@ -26,6 +28,7 @@ interface ChoiceConnectApplyPanelProps {
   allowLoanProductSelect?: boolean;
   queryScope?: string;
   getRates?: () => Promise<CommissionRatesResponse>;
+  hideTitle?: boolean;
 }
 
 export function ChoiceConnectApplyPanel({
@@ -36,7 +39,9 @@ export function ChoiceConnectApplyPanel({
   allowLoanProductSelect = false,
   queryScope = "staff",
   getRates,
+  hideTitle = false,
 }: ChoiceConnectApplyPanelProps) {
+  const queryClient = useQueryClient();
   const [productType, setProductType] = useState<ChoiceProductType>(initialProductType);
 
   const { data: widgetConfig, isLoading, error } = useQuery({
@@ -44,6 +49,28 @@ export function ChoiceConnectApplyPanel({
     queryFn: () => api.getConfig(),
     staleTime: 5 * 60 * 1000,
   });
+
+  const handleWidgetLead = useCallback(
+    (captured: CapturedWidgetLead) => {
+      if (!api.createLead) return;
+      void api
+        .createLead({
+          productType,
+          customerName: captured.customerName,
+          customerPhone: captured.customerMobile,
+          customerEmail: captured.customerEmail,
+          uuid: captured.uuid,
+          metadata: { capturedFrom: "widget-postmessage" },
+        })
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ["choice-connect-summary"] });
+        })
+        .catch(() => {
+          // Best-effort auto tracking
+        });
+    },
+    [api, productType, queryClient]
+  );
 
   const containerId =
     productType === "credit-card"
@@ -77,8 +104,8 @@ export function ChoiceConnectApplyPanel({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        {!hideTitle && <h1 className="text-2xl font-semibold text-foreground">{title}</h1>}
+        {description && <p className={!hideTitle ? "mt-1 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{description}</p>}
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
             Applying as:{" "}
@@ -137,6 +164,21 @@ export function ChoiceConnectApplyPanel({
           </div>
         )}
 
+        {api.createLead && !configError && (
+          <LeadAttributionTracker
+            invalidateKeys={[["choice-connect-summary"]]}
+            onSaveLead={(lead) =>
+              api.createLead!({
+                productType,
+                customerName: lead.customerName,
+                customerPhone: lead.customerPhone,
+                customerEmail: lead.customerEmail,
+                metadata: { capturedFrom: "panel-tracker" },
+              })
+            }
+          />
+        )}
+
         {configError ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             {configError}
@@ -146,6 +188,7 @@ export function ChoiceConnectApplyPanel({
             config={widgetConfig}
             productType={productType}
             containerId={containerId}
+            onLeadEvent={handleWidgetLead}
           />
         )}
       </div>

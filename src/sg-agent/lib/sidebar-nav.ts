@@ -13,6 +13,7 @@ export interface AgentSidebarNavItem {
   href: string;
   icon?: React.ElementType;
   badgeKey?: "roarPending";
+  matchPrefixes?: string[];
 }
 
 export interface AgentSidebarNavSection {
@@ -39,22 +40,28 @@ export const agentSidebarNav: AgentSidebarNavEntry[] = [
     title: "Credit Card",
     href: "/agent/choice-connect/credit-card",
     icon: IconCreditCard,
+    matchPrefixes: [
+      "/agent/choice-connect/credit-card",
+      "/agent/choice-connect/roar-bank-enquiry",
+      "/agent/choice-connect/summary",
+      "/agent/choice-connect/referral-links",
+    ],
     items: [
-      { title: "Choice Connect", href: "/agent/choice-connect/credit-card" },
-      { title: "Roar Bank Enquiry", href: "/agent/choice-connect/roar-bank-enquiry", badgeKey: "roarPending" },
-      { title: "Summary", href: "/agent/choice-connect/summary" },
-      { title: "Referral Links", href: "/agent/choice-connect/referral-links" },
+      {
+        title: "Choice Connect",
+        href: "/agent/choice-connect/credit-card",
+        matchPrefixes: [
+          "/agent/choice-connect/summary",
+          "/agent/choice-connect/referral-links",
+        ],
+      },
+      { title: "Roar Bank", href: "/agent/choice-connect/roar-bank-enquiry", badgeKey: "roarPending" },
     ],
   },
   {
     title: "Loans",
     href: "/agent/choice-connect/loans",
     icon: IconBuildingBank,
-    items: [
-      { title: "Apply", href: "/agent/choice-connect/loans" },
-      { title: "Summary", href: "/agent/choice-connect/summary" },
-      { title: "Referral Links", href: "/agent/choice-connect/referral-links" },
-    ],
   },
   {
     title: "Insurance",

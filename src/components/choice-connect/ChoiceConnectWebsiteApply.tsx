@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChoiceConnectWidget } from "@/components/choice-connect/ChoiceConnectWidget";
 import type { ChoiceProductType, ChoiceWidgetConfig } from "@/lib/choiceConnect/types";
-import { getWebsiteChoiceConnectConfig } from "@/lib/choiceConnect/publicService";
+import {
+  createWebsiteChoiceLead,
+  getWebsiteChoiceConnectConfig,
+} from "@/lib/choiceConnect/publicService";
+import type { CapturedWidgetLead } from "@/lib/choiceConnect/widgetEvents";
 import { getWebsiteWidgetConfig } from "@/lib/choiceConnect/widgetConfig";
 
 interface ChoiceConnectWebsiteApplyProps {
@@ -44,6 +48,22 @@ export function ChoiceConnectWebsiteApply({
   const containerId =
     productType === "credit-card" ? "creditCardWidgetContainer" : "loanWidgetContainer";
 
+  const handleWidgetLead = useCallback(
+    (captured: CapturedWidgetLead) => {
+      void createWebsiteChoiceLead({
+        productType,
+        customerName: captured.customerName,
+        customerPhone: captured.customerMobile,
+        customerEmail: captured.customerEmail,
+        uuid: captured.uuid,
+        refId: refId || undefined,
+      }).catch(() => {
+        // Best-effort referral capture
+      });
+    },
+    [productType, refId]
+  );
+
   return (
     <div className="w-full max-w-full overflow-x-auto">
       {allowLoanProductSelect && (
@@ -65,6 +85,7 @@ export function ChoiceConnectWebsiteApply({
         config={widgetConfig}
         productType={productType}
         containerId={containerId}
+        onLeadEvent={handleWidgetLead}
       />
     </div>
   );

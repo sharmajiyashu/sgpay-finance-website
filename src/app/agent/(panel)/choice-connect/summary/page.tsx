@@ -1,15 +1,17 @@
 "use client";
 
-import { ChoiceConnectSummaryPanel } from "@/components/choice-connect/ChoiceConnectSummaryPanel";
+import { ChoiceConnectWorkspace } from "@/components/choice-connect/ChoiceConnectWorkspace";
 import { agentChoiceConnectApi } from "@/sg-agent/lib/services/choiceConnectService";
+import { getAgentCommissionRates } from "@/sg-agent/lib/services/commissionService";
 
 export default function AgentChoiceConnectSummaryPage() {
   return (
-    <ChoiceConnectSummaryPanel
+    <ChoiceConnectWorkspace
+      mode="agent"
+      productMode="credit-card"
+      initialTab="summary"
       api={agentChoiceConnectApi}
-      queryScope="agent"
-      title="My Applications Summary"
-      showAllSources={false}
+      getRates={getAgentCommissionRates}
     />
   );
 }

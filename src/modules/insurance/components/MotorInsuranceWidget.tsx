@@ -7,12 +7,17 @@ import {
   resolveMotorWidgetBaseUrl,
   validateMotorWidgetConfig,
 } from "@/modules/insurance/widgetConfig";
+import {
+  extractWidgetLeadFromMessage,
+  type CapturedWidgetLead,
+} from "@/lib/choiceConnect/widgetEvents";
 
 interface MotorInsuranceWidgetProps {
   config: InsuranceWidgetConfig;
   vehicleType: InsuranceVehicleType;
   uuid?: string;
   className?: string;
+  onLeadEvent?: (lead: CapturedWidgetLead) => void;
 }
 
 type WidgetHost = Window & {
@@ -63,11 +68,14 @@ export function MotorInsuranceWidget({
   vehicleType,
   uuid,
   className = "",
+  onLeadEvent,
 }: MotorInsuranceWidgetProps) {
   const reactId = useId().replace(/:/g, "");
   // Include vehicleType so each bike/car mount gets a unique DOM id.
   const containerId = `insuranceWidgetContainer-${reactId}-${vehicleType}`;
   const containerRef = useRef<HTMLDivElement>(null);
+  const onLeadEventRef = useRef(onLeadEvent);
+  const seenKeysRef = useRef(new Set<string>());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isBooting, setIsBooting] = useState(true);
   const configError = validateMotorWidgetConfig(config);
@@ -75,15 +83,44 @@ export function MotorInsuranceWidget({
   const scriptSrc = `${widgetBaseUrl}/widget/widget.js`;
 
   useEffect(() => {
+    onLeadEventRef.current = onLeadEvent;
+  }, [onLeadEvent]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      const captured = extractWidgetLeadFromMessage(event);
+      if (!captured) return;
+      const dedupeKey = [
+        captured.uuid || "",
+        captured.customerMobile || "",
+        captured.customerEmail || "",
+      ]
+        .join("|")
+        .toLowerCase();
+      if (!dedupeKey.replace(/\|/g, "") || seenKeysRef.current.has(dedupeKey)) {
+        return;
+      }
+      seenKeysRef.current.add(dedupeKey);
+      onLeadEventRef.current?.(captured);
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  useEffect(() => {
     if (configError) {
-      setIsBooting(false);
+      queueMicrotask(() => setIsBooting(false));
       return;
     }
 
     let cancelled = false;
     let bootTimer: number | undefined;
-    setLoadError(null);
-    setIsBooting(true);
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setLoadError(null);
+      setIsBooting(true);
+    });
 
     const initializeWidget = async () => {
       if (cancelled || typeof window === "undefined") return;

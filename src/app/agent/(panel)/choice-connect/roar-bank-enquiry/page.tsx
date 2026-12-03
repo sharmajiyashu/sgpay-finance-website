@@ -10,8 +10,8 @@ import { getRoarReferralLink } from "@/sg-agent/lib/services/roarReferralService
 export default function AgentRoarBankEnquiryPage() {
   return (
     <RoarBankEnquiryWorkspace
-      title="Roar Bank Enquiry"
-      subtitle="Only Roar Credit Card enquiries from your referral link — your name and agent type appear on each row"
+      title="Roar Bank"
+      subtitle="Roar Credit Card enquiries, create lead, and your referral link"
       getLink={getRoarReferralLink}
       queryScope="agent"
       createEnquiry={createAgentRoarEnquiry}

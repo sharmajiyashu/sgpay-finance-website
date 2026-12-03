@@ -27,6 +27,7 @@ export interface SidebarNavItem {
   permission?: string | string[];
   badgeKey?: SidebarBadgeKey;
   exact?: boolean;
+  matchPrefixes?: string[];
 }
 
 export interface SidebarNavSection {
@@ -53,57 +54,11 @@ export const sidebarNav: SidebarNavEntry[] = [
     permission: "admin:dashboard:get",
   },
   {
-    title: "Teams",
-    href: "/admin/teams",
-    icon: IconHierarchy,
-    permission: "admin:team:get",
-    matchPrefixes: ["/admin/teams"],
-    items: [
-      { title: "Members", href: "/admin/teams", permission: "admin:team:get", exact: true },
-      { title: "Tree", href: "/admin/teams/tree", permission: "admin:team:get" },
-    ],
-  },
-  {
     title: "Agents",
     href: "/admin/agents",
     icon: IconUsersGroup,
     permission: "admin:agent:get",
     badgeKey: "pendingAgents",
-    matchPrefixes: ["/admin/agents"],
-    items: [
-      {
-        title: "Members",
-        href: "/admin/agents",
-        permission: "admin:agent:get",
-        exact: true,
-        badgeKey: "pendingAgents",
-      },
-      { title: "Tree", href: "/admin/agents/tree", permission: "admin:agent:get" },
-    ],
-  },
-  {
-    title: "Roles",
-    href: "/admin/roles",
-    icon: IconShield,
-    permission: "admin:roles:get",
-  },
-  {
-    title: "Commissions",
-    href: "/admin/commissions/rules",
-    icon: IconCoin,
-    permission: "admin:commission:get",
-    matchPrefixes: ["/admin/commissions"],
-    items: [
-      { title: "Rules", href: "/admin/commissions/rules", permission: "admin:commission:get" },
-      { title: "Ledger", href: "/admin/commissions/ledger", permission: "admin:commission:get" },
-      { title: "My Wallet", href: "/admin/commissions/wallet", permission: "admin:commission:get" },
-      {
-        title: "Withdrawals",
-        href: "/admin/commissions/withdrawals",
-        permission: "admin:commission:get",
-        badgeKey: "pendingWithdrawals",
-      },
-    ],
   },
   {
     title: "Enquiries",
@@ -117,42 +72,33 @@ export const sidebarNav: SidebarNavEntry[] = [
     href: "/admin/choice-connect/credit-card",
     icon: IconCreditCard,
     permission: ["admin:choice-connect:get", "admin:enquiry:get"],
+    matchPrefixes: [
+      "/admin/choice-connect/credit-card",
+      "/admin/choice-connect/roar-bank-enquiry",
+      "/admin/choice-connect/roar-referral-tree",
+      "/admin/choice-connect/summary",
+      "/admin/choice-connect/referral-links",
+      "/admin/choice-connect/onboarding",
+      "/admin/choice-connect/sso",
+    ],
     items: [
       {
         title: "Choice Connect",
         href: "/admin/choice-connect/credit-card",
         permission: "admin:choice-connect:get",
+        matchPrefixes: [
+          "/admin/choice-connect/summary",
+          "/admin/choice-connect/referral-links",
+          "/admin/choice-connect/onboarding",
+          "/admin/choice-connect/sso",
+        ],
       },
       {
-        title: "Roar Bank Enquiry",
+        title: "Roar Bank",
         href: "/admin/choice-connect/roar-bank-enquiry",
         permission: "admin:enquiry:get",
         badgeKey: "roarPending",
-      },
-      {
-        title: "Roar Referral Tree",
-        href: "/admin/choice-connect/roar-referral-tree",
-        permission: "admin:enquiry:get",
-      },
-      {
-        title: "Summary",
-        href: "/admin/choice-connect/summary",
-        permission: "admin:choice-connect:get",
-      },
-      {
-        title: "Referral Links",
-        href: "/admin/choice-connect/referral-links",
-        permission: "admin:choice-connect:get",
-      },
-      {
-        title: "Onboarding",
-        href: "/admin/choice-connect/onboarding",
-        permission: "admin:choice-connect:get",
-      },
-      {
-        title: "SSO Login",
-        href: "/admin/choice-connect/sso",
-        permission: "admin:choice-connect:get",
+        matchPrefixes: ["/admin/choice-connect/roar-referral-tree"],
       },
     ],
   },
@@ -161,23 +107,6 @@ export const sidebarNav: SidebarNavEntry[] = [
     href: "/admin/choice-connect/loans",
     icon: IconBuildingBank,
     permission: "admin:choice-connect:get",
-    items: [
-      {
-        title: "Apply",
-        href: "/admin/choice-connect/loans",
-        permission: "admin:choice-connect:get",
-      },
-      {
-        title: "Summary",
-        href: "/admin/choice-connect/summary",
-        permission: "admin:choice-connect:get",
-      },
-      {
-        title: "Referral Links",
-        href: "/admin/choice-connect/referral-links",
-        permission: "admin:choice-connect:get",
-      },
-    ],
   },
   {
     title: "Insurance",
@@ -204,27 +133,62 @@ export const sidebarNav: SidebarNavEntry[] = [
     ],
   },
   {
-    title: "Properties",
-    href: "/admin/properties",
-    icon: IconBuildingSkyscraper,
-    permission: "admin:property:get",
-    matchPrefixes: ["/admin/properties"],
-    items: [
-      { title: "Listings", href: "/admin/properties", permission: "admin:property:get", exact: true },
-      { title: "Add Property", href: "/admin/properties/new", permission: "admin:property:create" },
-    ],
-  },
-  {
-    title: "Website Settings",
-    href: "/admin/settings",
-    icon: IconSettings,
-    permission: "admin:settings:get",
-  },
-  {
     title: "Users",
     href: "/admin/users",
     icon: IconUsers,
     permission: "admin:user:get",
+  },
+  {
+    title: "Administration",
+    href: "/admin/teams",
+    icon: IconSettings,
+    permission: [
+      "admin:team:get",
+      "admin:roles:get",
+      "admin:commission:get",
+      "admin:property:get",
+      "admin:settings:get",
+    ],
+    matchPrefixes: [
+      "/admin/teams",
+      "/admin/roles",
+      "/admin/commissions",
+      "/admin/properties",
+      "/admin/settings",
+    ],
+    items: [
+      {
+        title: "Teams",
+        href: "/admin/teams",
+        icon: IconHierarchy,
+        permission: "admin:team:get",
+      },
+      {
+        title: "Roles",
+        href: "/admin/roles",
+        icon: IconShield,
+        permission: "admin:roles:get",
+      },
+      {
+        title: "Commissions",
+        href: "/admin/commissions",
+        icon: IconCoin,
+        permission: "admin:commission:get",
+        badgeKey: "pendingWithdrawals",
+      },
+      {
+        title: "Properties",
+        href: "/admin/properties",
+        icon: IconBuildingSkyscraper,
+        permission: "admin:property:get",
+      },
+      {
+        title: "Website Settings",
+        href: "/admin/settings",
+        icon: IconSettings,
+        permission: "admin:settings:get",
+      },
+    ],
   },
 ];
 

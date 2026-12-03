@@ -365,7 +365,7 @@ export default function HomePage() {
                   <div className="row g-4">
                     <div className="col-md-6" style={{ minHeight: "350px" }}>
                       <div className="position-relative h-100">
-                        <img className="position-absolute rounded w-100 h-100" src="/img/projects/carousel-1.jpg" style={{ objectFit: "cover" }} alt="Real Estate Projects" onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
+                        <img className="position-absolute rounded w-100 h-100" src="/img/carousel-1.jpg" style={{ objectFit: "cover" }} alt="Real Estate Projects" onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
                       </div>
                     </div>
                     <div className="col-md-6">
@@ -399,7 +399,7 @@ export default function HomePage() {
             <div className="col-lg-3 col-md-6 wow fadeInUp" data-wow-delay="0.1s">
               <div className="property-type-card bg-white rounded shadow-sm overflow-hidden h-100 position-relative" style={{ transition: "all 0.3s ease" }}>
                 <div className="position-relative overflow-hidden" style={{ height: "200px" }}>
-                  <img src="/img/projects/carousel-1.jpg" alt="Residential" className="w-100 h-100" style={{ objectFit: "cover" }} onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
+                  <img src="/img/carousel-1.jpg" alt="Residential" className="w-100 h-100" style={{ objectFit: "cover" }} onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
                   <div className="position-absolute top-0 start-0 w-100 h-100 bg-dark" style={{ opacity: "0.2" }}></div>
                   <div className="position-absolute bottom-0 start-0 p-3">
                     <span className="badge bg-primary rounded-pill mb-2 px-3 py-2 shadow-sm">Popular</span>
@@ -449,7 +449,7 @@ export default function HomePage() {
             <div className="col-lg-3 col-md-6 wow fadeInUp" data-wow-delay="0.3s">
               <div className="property-type-card bg-white rounded shadow-sm overflow-hidden h-100 position-relative" style={{ transition: "all 0.3s ease" }}>
                 <div className="position-relative overflow-hidden" style={{ height: "200px" }}>
-                  <img src="/img/projects/carousel-1.jpg" alt="Plots" className="w-100 h-100" style={{ objectFit: "cover" }} onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
+                  <img src="/img/carousel-1.jpg" alt="Plots" className="w-100 h-100" style={{ objectFit: "cover" }} onError={(e) => (e.currentTarget.src = "/img/loans_service.png")} />
                   <div className="position-absolute top-0 start-0 w-100 h-100 bg-dark" style={{ opacity: "0.2" }}></div>
                 </div>
                 <div className="p-4 text-center">

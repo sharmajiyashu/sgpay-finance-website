@@ -15,6 +15,7 @@ export interface PanelNavItem {
   icon?: React.ElementType;
   badgeCount?: number;
   exact?: boolean;
+  matchPrefixes?: string[];
 }
 
 export interface PanelNavSection {
@@ -34,7 +35,12 @@ export function isPanelNavSection(entry: PanelNavEntry): entry is PanelNavSectio
 
 export function isNavItemActive(item: PanelNavItem, pathname: string): boolean {
   if (item.exact) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
+  return (
+    item.matchPrefixes?.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    ) ?? false
+  );
 }
 
 function matchesSection(section: PanelNavSection, pathname: string): boolean {
@@ -83,7 +89,11 @@ function SidebarLink({
           aria-hidden
         />
       )}
-      {Icon && <Icon className="h-4 w-4 shrink-0" />}
+      {Icon && (
+        <Icon
+          className={nested ? "h-3.5 w-3.5 shrink-0" : "h-4 w-4 shrink-0"}
+        />
+      )}
       <span className="flex-1 truncate">{item.title}</span>
       <PendingCountBadge count={item.badgeCount} />
     </Link>

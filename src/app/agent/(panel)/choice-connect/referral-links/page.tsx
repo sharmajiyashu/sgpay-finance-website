@@ -1,23 +1,17 @@
 "use client";
 
-import { ChoiceConnectReferralLinksPanel } from "@/components/choice-connect/ChoiceConnectReferralLinksPanel";
-import { ChoiceConnectSsoLoginButton } from "@/components/choice-connect/ChoiceConnectSsoLoginButton";
+import { ChoiceConnectWorkspace } from "@/components/choice-connect/ChoiceConnectWorkspace";
 import { agentChoiceConnectApi } from "@/sg-agent/lib/services/choiceConnectService";
+import { getAgentCommissionRates } from "@/sg-agent/lib/services/commissionService";
 
 export default function AgentChoiceConnectReferralLinksPage() {
   return (
-    <div className="space-y-8">
-      <ChoiceConnectSsoLoginButton
-        api={agentChoiceConnectApi}
-        label="Open Choice Connect"
-        description="Login to your Choice Connect agent dashboard."
-      />
-      <ChoiceConnectReferralLinksPanel
-        api={agentChoiceConnectApi}
-        queryScope="agent"
-        title="My Referral Links"
-        description="Share these links with customers for credit cards and loans."
-      />
-    </div>
+    <ChoiceConnectWorkspace
+      mode="agent"
+      productMode="credit-card"
+      initialTab="referral-links"
+      api={agentChoiceConnectApi}
+      getRates={getAgentCommissionRates}
+    />
   );
 }

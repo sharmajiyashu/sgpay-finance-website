@@ -4,13 +4,14 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconEye, IconEyeOff, IconRefresh, IconSearch, IconUserPlus } from "@tabler/icons-react";
+import { IconEye, IconEyeOff, IconHierarchy, IconRefresh, IconSearch, IconUserPlus, IconUsersGroup } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 import { listUrl, unwrapList } from "@/sg-admin/lib/paginated-list";
 import { ADMIN_API_PATHS } from "@/lib/config/env";
 import {
   createAgent,
+  getAgentTree,
   getAgents,
   regenerateAgentPassword,
   updateAgentStatus,
@@ -18,7 +19,9 @@ import {
 import type { Agent } from "@/sg-admin/lib/types/agent";
 import { agentFullName } from "@/sg-admin/lib/types/agent";
 import { AGENT_TYPE_LABELS } from "@/sg-admin/lib/types/hierarchy";
+import { OrganizationTree } from "@/sg-admin/components/OrganizationTree";
 import { Pagination } from "@/components/ui/Pagination";
+import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
 import {
   RecordCard,
   RecordCardField,
@@ -28,10 +31,17 @@ import {
 } from "@/components/ui/ResponsiveRecordList";
 import { ChoiceConnectStatusBadge } from "@/components/choice-connect/ChoiceConnectStatusBadge";
 import { hasPermission } from "@/sg-admin/lib/permissions";
-import { getAuthUser } from "@/sg-admin/lib/api";
+import { getAuthUser, type AuthUser } from "@/sg-admin/lib/api";
 import { createdByLabel } from "@/sg-admin/lib/created-by";
 import { kycBadgeClass, kycLabel } from "@/sg-admin/lib/kyc";
 import { agentDetailHref, DetailLink } from "@/sg-admin/components/DetailLink";
+
+export type AgentsTab = "list" | "tree";
+
+const AGENTS_TABS: PanelTabItem<AgentsTab>[] = [
+  { id: "list", label: "List View", icon: IconUsersGroup },
+  { id: "tree", label: "Tree View", icon: IconHierarchy },
+];
 
 const TYPE_OPTIONS = [
   { value: "", label: "All types" },
@@ -42,13 +52,14 @@ const TYPE_OPTIONS = [
 
 export type AgentStatusFilter = "" | "pending" | "approved" | "rejected";
 
-function creatableAgentTypes(): Array<"super_distributor" | "distributor" | "retailer"> {
-  const user = getAuthUser();
+function creatableAgentTypes(
+  user: AuthUser | null
+): Array<"super_distributor" | "distributor" | "retailer"> {
   const designation = typeof user?.designation === "string" ? user.designation : "super_admin";
   if (designation === "super_admin" || !designation) {
     return ["super_distributor", "distributor", "retailer"];
   }
-  if (["state_head", "asm", "r"].includes(designation)) {
+  if (["state_head", "asm", "r", "rm"].includes(designation)) {
     return ["super_distributor"];
   }
   return [];
@@ -69,10 +80,16 @@ const KYC_OPTIONS = [
   { value: "rejected", label: "Rejected" },
 ];
 
-export function AdminAgentsPanel() {
+function resolveAgentsTab(param: string | null, initialTab: AgentsTab): AgentsTab {
+  if (param === "tree") return "tree";
+  if (param === "list") return "list";
+  return initialTab;
+}
+
+export function AdminAgentsPanel({ initialTab = "list" }: { initialTab?: AgentsTab } = {}) {
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">Loading agents...</p>}>
-      <AdminAgentsPanelInner />
+      <AdminAgentsPanelInner initialTab={initialTab} />
     </Suspense>
   );
 }
@@ -81,13 +98,17 @@ function readParam(params: URLSearchParams, key: string) {
   return params.get(key)?.trim() ?? "";
 }
 
-function AdminAgentsPanelInner() {
+function AdminAgentsPanelInner({ initialTab }: { initialTab: AgentsTab }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const canCreate = hasPermission("admin:agent:create");
-  const allowedTypes = creatableAgentTypes();
+  const tabParam = searchParams.get("tab");
+
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [activeTab, setActiveTab] = useState<AgentsTab>(() =>
+    resolveAgentsTab(tabParam, initialTab)
+  );
   const [page, setPage] = useState(() => {
     const next = Number(readParam(searchParams, "page"));
     return next > 0 ? next : 1;
@@ -102,6 +123,18 @@ function AdminAgentsPanelInner() {
   const [kycFilter, setKycFilter] = useState(() => readParam(searchParams, "kycStatus"));
   const [showCreate, setShowCreate] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    queueMicrotask(() => setAuthUser(getAuthUser()));
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => setActiveTab(resolveAgentsTab(tabParam, initialTab)));
+  }, [tabParam, initialTab]);
+
+  const canCreate = authUser ? hasPermission("admin:agent:create", authUser) : false;
+  const allowedTypes = creatableAgentTypes(authUser);
+
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -110,7 +143,7 @@ function AdminAgentsPanelInner() {
     city: "",
     panCard: "",
     status: "approved" as "pending" | "approved" | "rejected",
-    agentType: (allowedTypes[0] || "super_distributor") as
+    agentType: "super_distributor" as
       | "super_distributor"
       | "distributor"
       | "retailer",
@@ -124,6 +157,7 @@ function AdminAgentsPanelInner() {
       if (value) params.set(key, value);
       else params.delete(key);
     };
+    setOrDelete("tab", activeTab === "tree" ? "tree" : "");
     setOrDelete("page", page > 1 ? String(page) : "");
     setOrDelete("search", searchQuery.trim());
     setOrDelete("status", statusFilter);
@@ -133,7 +167,35 @@ function AdminAgentsPanelInner() {
     const current = searchParams.toString();
     if (next === current) return;
     router.replace(next ? `/admin/agents?${next}` : "/admin/agents", { scroll: false });
-  }, [page, searchQuery, statusFilter, typeFilter, kycFilter, pathname, router, searchParams]);
+  }, [activeTab, page, searchQuery, statusFilter, typeFilter, kycFilter, pathname, router, searchParams]);
+
+  const handleTabChange = (nextTab: AgentsTab) => {
+    setActiveTab(nextTab);
+    if (nextTab !== "list") {
+      setShowCreate(false);
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextTab === "tree") {
+      params.set("tab", "tree");
+    } else {
+      params.delete("tab");
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/admin/agents?${qs}` : "/admin/agents", { scroll: false });
+  };
+
+  const handleOpenCreate = () => {
+    if (activeTab !== "list") {
+      handleTabChange("list");
+    }
+    setForm((prev) => ({
+      ...prev,
+      agentType: allowedTypes.includes(prev.agentType)
+        ? prev.agentType
+        : (allowedTypes[0] ?? "super_distributor"),
+    }));
+    setShowCreate(true);
+  };
 
   const url = listUrl(ADMIN_API_PATHS.agents, page, searchQuery, 20, {
     status: statusFilter || undefined,
@@ -144,6 +206,13 @@ function AdminAgentsPanelInner() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-agents", page, searchQuery, statusFilter, typeFilter, kycFilter],
     queryFn: () => getAgents(url),
+    enabled: activeTab === "list",
+  });
+
+  const treeQuery = useQuery({
+    queryKey: ["admin-agents-tree"],
+    queryFn: getAgentTree,
+    enabled: activeTab === "tree",
   });
 
   const { items: agents, pagination } = unwrapList<Agent>(
@@ -180,6 +249,8 @@ function AdminAgentsPanelInner() {
         commissionPercent: "",
       });
       queryClient.invalidateQueries({ queryKey: ["admin-agents"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-agents-tree"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-org-tree"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["sidebar-counts"] });
       toast.success("Agent created and credentials emailed");
@@ -192,6 +263,8 @@ function AdminAgentsPanelInner() {
       updateAgentStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-agents"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-agents-tree"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-org-tree"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["sidebar-counts"] });
       toast.success("Agent status updated");
@@ -209,33 +282,44 @@ function AdminAgentsPanelInner() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Agents</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            All statuses by default. Pending approvals are highlighted.
+            {activeTab === "tree"
+              ? "Agent hierarchy — Super Distributor → Distributor → Retailer"
+              : "All statuses by default. Pending approvals are highlighted."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/agents/tree"
-            className="inline-flex items-center rounded-xl border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted"
+        {canCreate && allowedTypes.length > 0 && (
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 sm:self-auto"
           >
-            Open tree
-          </Link>
-          {canCreate && allowedTypes.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-md"
-            >
-              <IconUserPlus className="h-4 w-4" />
-              Add Agent
-            </button>
-          )}
-        </div>
+            <IconUserPlus className="h-4 w-4" />
+            Add Agent
+          </button>
+        )}
       </div>
+
+      <PanelTabs
+        tabs={AGENTS_TABS}
+        activeTab={activeTab}
+        onChange={handleTabChange}
+        ariaLabel="Agents views"
+      />
+
+      {activeTab === "tree" ? (
+        <OrganizationTree
+          tree={treeQuery.data?.tree}
+          isLoading={treeQuery.isLoading}
+          error={treeQuery.error instanceof Error ? treeQuery.error : null}
+          mode="agents"
+        />
+      ) : (
+        <div className="space-y-5">
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
@@ -635,6 +719,8 @@ function AdminAgentsPanelInner() {
           limit={pagination.limit}
           onPageChange={setPage}
         />
+      )}
+        </div>
       )}
     </div>
   );
