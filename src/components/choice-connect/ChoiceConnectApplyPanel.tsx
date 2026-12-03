@@ -12,8 +12,6 @@ import type {
   CreateChoiceLeadInput,
 } from "@/lib/choiceConnect/types";
 import { CHOICE_LOAN_PRODUCTS } from "@/lib/choiceConnect/types";
-import { CommissionRatesCard } from "@/components/commissions/CommissionRatesCard";
-import type { CommissionRatesResponse } from "@/sg-admin/lib/services/commissionService";
 
 export interface ChoiceConnectApiClient {
   getConfig: () => Promise<ChoiceWidgetConfig & { configured?: boolean }>;
@@ -27,7 +25,6 @@ interface ChoiceConnectApplyPanelProps {
   description?: string;
   allowLoanProductSelect?: boolean;
   queryScope?: string;
-  getRates?: () => Promise<CommissionRatesResponse>;
   hideTitle?: boolean;
 }
 
@@ -38,7 +35,6 @@ export function ChoiceConnectApplyPanel({
   description,
   allowLoanProductSelect = false,
   queryScope = "staff",
-  getRates,
   hideTitle = false,
 }: ChoiceConnectApplyPanelProps) {
   const queryClient = useQueryClient();
@@ -135,16 +131,6 @@ export function ChoiceConnectApplyPanel({
           )}
         </div>
       </div>
-
-      {getRates && productType === "credit-card" ? (
-        <CommissionRatesCard
-          getRates={getRates}
-          queryKey={["commission-rates", queryScope]}
-          highlight="credit-card"
-          title="Your credit card commission"
-          description="This is what you earn when a customer’s credit card is issued or approved."
-        />
-      ) : null}
 
       <div className="space-y-3">
         {allowLoanProductSelect && (

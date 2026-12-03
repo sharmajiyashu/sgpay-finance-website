@@ -432,6 +432,8 @@ function EnquiriesPanelInner({
       queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["sidebar-counts"] });
+      queryClient.invalidateQueries({ queryKey: ["roar-referral-tree"] });
+      queryClient.invalidateQueries({ queryKey: ["agent-roar-referral-tree"] });
       setSelectedEnquiry((prev) =>
         prev && prev._id === updated._id ? { ...prev, ...updated } : prev
       );
@@ -453,6 +455,8 @@ function EnquiriesPanelInner({
       queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["sidebar-counts"] });
+      queryClient.invalidateQueries({ queryKey: ["roar-referral-tree"] });
+      queryClient.invalidateQueries({ queryKey: ["agent-roar-referral-tree"] });
       toast.success("Enquiry deleted");
     },
     onError: (err: Error) => toast.error(err.message),

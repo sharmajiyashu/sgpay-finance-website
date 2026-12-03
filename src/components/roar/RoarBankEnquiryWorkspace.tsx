@@ -17,8 +17,6 @@ import { EnquiriesPanel, type EnquiriesPanelApi } from "@/sg-admin/components/En
 import { RoarEnquiryCreateForm } from "@/components/roar/RoarEnquiryCreateForm";
 import type { RoarReferralLink } from "@/components/roar/RoarReferralLinkPanel";
 import { buildRoarReferralUrl } from "@/lib/config/env";
-import { CommissionRatesCard } from "@/components/commissions/CommissionRatesCard";
-import type { CommissionRatesResponse } from "@/sg-admin/lib/services/commissionService";
 import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
 
 export type RoarTabId = "list" | "create" | "referral" | "tree";
@@ -52,7 +50,6 @@ export function RoarBankEnquiryWorkspace(props: {
     categoryId?: string;
     serviceSlug: string;
   };
-  getRates?: () => Promise<CommissionRatesResponse>;
   treePanel?: React.ReactNode;
   initialTab?: RoarTabId;
 }) {
@@ -71,7 +68,6 @@ function RoarBankEnquiryWorkspaceInner({
   createEnquiry,
   invalidateKeys,
   listPanel,
-  getRates,
   treePanel,
   initialTab = "list",
 }: {
@@ -92,7 +88,6 @@ function RoarBankEnquiryWorkspaceInner({
     categoryId?: string;
     serviceSlug: string;
   };
-  getRates?: () => Promise<CommissionRatesResponse>;
   treePanel?: React.ReactNode;
   initialTab?: RoarTabId;
 }) {
@@ -151,7 +146,7 @@ function RoarBankEnquiryWorkspaceInner({
       />
 
       <div className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-        <div className={tab === "list" ? "block" : "hidden"}>
+        {tab === "list" ? (
           <EnquiriesPanel
             hideHeader
             defaultStatus=""
@@ -161,40 +156,18 @@ function RoarBankEnquiryWorkspaceInner({
             queryKeyPrefix={listPanel.queryKeyPrefix}
             api={listPanel.api}
           />
-        </div>
+        ) : null}
 
         {tab === "create" ? (
-          <div className="space-y-5">
-            {getRates ? (
-              <CommissionRatesCard
-                getRates={getRates}
-                queryKey={["commission-rates", queryScope]}
-                highlight="roar"
-                title="Your Roar Bank commission"
-                description="You earn this when a customer completes a Roar Bank enquiry from your create or referral flow."
-              />
-            ) : null}
-            <RoarEnquiryCreateForm
-              createEnquiry={createEnquiry}
-              invalidateKeys={invalidateKeys}
-              onCreated={() => setTab("list")}
-            />
-          </div>
+          <RoarEnquiryCreateForm
+            createEnquiry={createEnquiry}
+            invalidateKeys={invalidateKeys}
+            onCreated={() => setTab("list")}
+          />
         ) : null}
 
         {tab === "referral" ? (
-          <div className="space-y-5">
-            {getRates ? (
-              <CommissionRatesCard
-                getRates={getRates}
-                queryKey={["commission-rates", queryScope]}
-                highlight="roar"
-                title="Earn when you share this link"
-                description="Customers who open your referral link are attributed to you. Your Roar Bank payout is highlighted below."
-              />
-            ) : null}
-            <ReferralPanel getLink={getLink} queryScope={queryScope} />
-          </div>
+          <ReferralPanel getLink={getLink} queryScope={queryScope} />
         ) : null}
 
         {tab === "tree" && treePanel ? treePanel : null}

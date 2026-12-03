@@ -175,4 +175,5 @@ export const AGENT_API_PATHS = {
   insuranceReferralLinks: "/insurance/referral-links",
   roarReferralLink: "/roar-referral-link",
   roarReferralStats: "/roar-referral-stats",
+  roarReferralTree: "/roar-referral-tree",
 } as const;

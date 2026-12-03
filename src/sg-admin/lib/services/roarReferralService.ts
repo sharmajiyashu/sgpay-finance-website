@@ -29,13 +29,25 @@ export interface RoarReferralTreeNode {
   roleLabel: string;
   roleKey: string;
   userRole: string;
+  isActive?: boolean;
   referralCount: number;
   subtreeReferralCount: number;
+  pendingCount?: number;
+  inProgressCount?: number;
+  resolvedCount?: number;
+  subtreeResolvedCount?: number;
   commissionPercent?: number;
   payoutType?: "percent" | "flat";
   flatAmount?: number;
   commissionSource?: "override" | "rule" | "none";
   children: RoarReferralTreeNode[];
+}
+
+export interface RoarReferralTreeResponse {
+  tree: RoarReferralTreeNode[];
+  totalReferrals: number;
+  attributedReferrals?: number;
+  totalStaff: number;
 }
 
 export async function getRoarReferralLink(): Promise<RoarReferralLink> {
@@ -49,10 +61,6 @@ export async function getRoarReferralStats(): Promise<{
   return get(ADMIN_API_PATHS.roarReferralStats);
 }
 
-export async function getRoarReferralTree(): Promise<{
-  tree: RoarReferralTreeNode[];
-  totalReferrals: number;
-  totalStaff: number;
-}> {
+export async function getRoarReferralTree(): Promise<RoarReferralTreeResponse> {
   return get(ADMIN_API_PATHS.roarReferralTree);
 }

@@ -15,7 +15,6 @@ import { ChoiceConnectSummaryPanel, type ChoiceConnectSummaryApiClient } from "@
 import { ChoiceConnectReferralLinksPanel, type ChoiceConnectReferralApiClient } from "@/components/choice-connect/ChoiceConnectReferralLinksPanel";
 import { ChoiceConnectOnboardPanel, type ChoiceConnectOnboardApiClient } from "@/components/choice-connect/ChoiceConnectOnboardPanel";
 import { ChoiceConnectSsoLoginButton } from "@/components/choice-connect/ChoiceConnectSsoLoginButton";
-import type { CommissionRatesResponse } from "@/sg-admin/lib/services/commissionService";
 import type { ChoiceSsoPayload } from "@/lib/choiceConnect/types";
 import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
 
@@ -49,7 +48,6 @@ export function ChoiceConnectWorkspace(props: {
   productMode?: "credit-card" | "loans";
   initialTab?: ChoiceConnectTabId;
   api: ChoiceConnectWorkspaceApi;
-  getRates?: () => Promise<CommissionRatesResponse>;
 }) {
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
@@ -63,13 +61,11 @@ function ChoiceConnectWorkspaceInner({
   productMode = "credit-card",
   initialTab = "apply",
   api,
-  getRates,
 }: {
   mode: "admin" | "agent";
   productMode?: "credit-card" | "loans";
   initialTab?: ChoiceConnectTabId;
   api: ChoiceConnectWorkspaceApi;
-  getRates?: () => Promise<CommissionRatesResponse>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -163,7 +159,6 @@ function ChoiceConnectWorkspaceInner({
                 ? "Start a loan application on behalf of a customer via Choice Connect."
                 : "Start a credit card application on behalf of a customer via Choice Connect."
             }
-            getRates={getRates}
           />
         )}
 

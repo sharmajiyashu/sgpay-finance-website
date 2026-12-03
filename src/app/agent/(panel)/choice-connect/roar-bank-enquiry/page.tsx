@@ -1,11 +1,11 @@
 "use client";
 
 import { RoarBankEnquiryWorkspace } from "@/components/roar/RoarBankEnquiryWorkspace";
+import { RoarReferralTreePanel } from "@/sg-admin/components/RoarReferralTreePanel";
 import { ROAR_CREDIT_CARD } from "@/lib/config/creditCards";
 import { AGENT_API_PATHS } from "@/lib/config/env";
-import { getAgentCommissionRates } from "@/sg-agent/lib/services/commissionService";
 import { createAgentRoarEnquiry, getEnquiries } from "@/sg-agent/lib/services/enquiryService";
-import { getRoarReferralLink } from "@/sg-agent/lib/services/roarReferralService";
+import { getRoarReferralLink, getRoarReferralTree } from "@/sg-agent/lib/services/roarReferralService";
 
 export default function AgentRoarBankEnquiryPage() {
   return (
@@ -15,7 +15,11 @@ export default function AgentRoarBankEnquiryPage() {
       getLink={getRoarReferralLink}
       queryScope="agent"
       createEnquiry={createAgentRoarEnquiry}
-      invalidateKeys={[["agent-roar-enquiries"]]}
+      invalidateKeys={[
+        ["agent-roar-enquiries"],
+        ["agent-roar-stats"],
+        ["agent-roar-referral-tree"],
+      ]}
       listPanel={{
         queryKeyPrefix: "agent-roar-enquiries",
         readOnly: true,
@@ -26,7 +30,13 @@ export default function AgentRoarBankEnquiryPage() {
           getEnquiries,
         },
       }}
-      getRates={getAgentCommissionRates}
+      treePanel={
+        <RoarReferralTreePanel
+          getTree={getRoarReferralTree}
+          queryKey={["agent-roar-referral-tree"]}
+          linkMembers={false}
+        />
+      }
     />
   );
 }

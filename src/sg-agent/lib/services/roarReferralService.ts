@@ -1,5 +1,6 @@
 import { get } from "@/sg-agent/lib/api";
 import { AGENT_API_PATHS } from "@/lib/config/env";
+import type { RoarReferralTreeResponse } from "@/sg-admin/lib/services/roarReferralService";
 
 export interface RoarReferralLink {
   code: string;
@@ -20,4 +21,8 @@ export async function getRoarReferralLink(): Promise<RoarReferralLink> {
 
 export async function getRoarReferralStats(): Promise<RoarReferralStats> {
   return get<RoarReferralStats>(AGENT_API_PATHS.roarReferralStats);
+}
+
+export async function getRoarReferralTree(): Promise<RoarReferralTreeResponse> {
+  return get<RoarReferralTreeResponse>(AGENT_API_PATHS.roarReferralTree);
 }

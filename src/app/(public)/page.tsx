@@ -41,27 +41,48 @@ export default function HomePage() {
   }
 
   useEffect(() => {
+    type CarouselInstance = {
+      cycle?: () => void;
+      dispose?: () => void;
+    };
+    type CarouselConstructor = {
+      new (el: Element, opts?: Record<string, unknown>): CarouselInstance;
+      getInstance?: (el: Element) => CarouselInstance | null;
+      getOrCreateInstance?: (
+        el: Element,
+        opts?: Record<string, unknown>
+      ) => CarouselInstance;
+    };
+
     let cancelled = false;
     let attempts = 0;
+    let instance: CarouselInstance | null = null;
+
     const timer = window.setInterval(() => {
       attempts += 1;
-      const bootstrap = (window as unknown as { bootstrap?: { Carousel: { getOrCreateInstance: (el: Element, opts: object) => { cycle?: () => void } } } }).bootstrap;
+      const Carousel = (
+        window as unknown as { bootstrap?: { Carousel?: CarouselConstructor } }
+      ).bootstrap?.Carousel;
       const carouselEl = document.getElementById("header-carousel");
       if (cancelled || attempts > 40) {
         window.clearInterval(timer);
         return;
       }
-      if (!bootstrap || !carouselEl) return;
-      const instance = bootstrap.Carousel.getOrCreateInstance(carouselEl, {
-        interval: 5000,
-        wrap: true,
-      });
+      if (!Carousel || !carouselEl) return;
+
+      const options = { interval: 5000, wrap: true };
+      instance =
+        typeof Carousel.getOrCreateInstance === "function"
+          ? Carousel.getOrCreateInstance(carouselEl, options)
+          : Carousel.getInstance?.(carouselEl) ?? new Carousel(carouselEl, options);
       instance.cycle?.();
       window.clearInterval(timer);
     }, 100);
+
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      instance?.dispose?.();
     };
   }, []);
 

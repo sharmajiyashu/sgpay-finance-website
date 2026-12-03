@@ -30,6 +30,10 @@ export function CommissionRatesCard({
     staleTime: 60 * 1000,
   });
 
+  if (!isLoading && !error && (!data || !data.products.some((p) => p.isActive))) {
+    return null;
+  }
+
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-4">
