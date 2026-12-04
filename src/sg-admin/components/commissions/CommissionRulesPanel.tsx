@@ -20,6 +20,8 @@ import {
   RecordCardHeader,
   ResponsiveRecordList,
 } from "@/components/ui/ResponsiveRecordList";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import { exportRowsToExcel } from "@/lib/excelExport";
 
 const ALL_LEVELS = [
   "state_head",
@@ -172,13 +174,37 @@ export function CommissionRulesPanel() {
     );
   };
 
+  const handleExportExcel = async () => {
+    return exportRowsToExcel({
+      filename: `commission-rules-${productType}`,
+      sheetName: selectedProduct,
+      rows,
+      columns: [
+        { header: "Product", value: () => selectedProduct },
+        {
+          header: "Level",
+          value: (r) => COMMISSION_LEVEL_LABELS[r.level] || r.level,
+        },
+        { header: "Active", value: (r) => r.isActive },
+        {
+          header: "Payout Type",
+          value: (r) => (r.payoutType === "flat" ? "Flat (INR)" : "Percent (%)"),
+        },
+        { header: "Value", value: (r) => formatPayout(r) },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        Set commission for <strong>Credit Card</strong>, <strong>Roar Bank</strong>,
-        and <strong>Motor Vehicle</strong> only. Each role can earn a{" "}
-        <strong>%</strong> of the sale or a <strong>flat ₹</strong> amount.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Set commission for <strong>Credit Card</strong>, <strong>Roar Bank</strong>,
+          and <strong>Motor Vehicle</strong> only. Each role can earn a{" "}
+          <strong>%</strong> of the sale or a <strong>flat ₹</strong> amount.
+        </p>
+        <ExportExcelButton onExport={handleExportExcel} />
+      </div>
 
       <div className="flex flex-wrap gap-2">
         {COMMISSION_RULE_PRODUCTS.map((product) => (

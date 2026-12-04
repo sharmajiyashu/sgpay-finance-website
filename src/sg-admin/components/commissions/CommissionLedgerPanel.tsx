@@ -29,6 +29,12 @@ import {
 } from "@/components/ui/ResponsiveRecordList";
 import { getAuthUser, type AuthUser } from "@/sg-admin/lib/api";
 import { hasPermission } from "@/sg-admin/lib/permissions";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 
 const CASCADE_ORDER = [
   "retailer",
@@ -153,12 +159,72 @@ export function CommissionLedgerPanel() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleExportExcel = async () => {
+    const allRows = await fetchAllPaginatedPages<CommissionLedgerRow>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(
+          ADMIN_API_PATHS.commissionLedger,
+          pageNum,
+          "",
+          limit,
+          {
+            status: statusFilter || undefined,
+            productType: productFilter || undefined,
+          }
+        );
+        const res = await getCommissionLedger(exportUrl);
+        const unwrapped = unwrapList<CommissionLedgerRow>(
+          res as unknown as Record<string, unknown>,
+          "ledger"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allRows.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "commission-ledger",
+      sheetName: "Commission Ledger",
+      rows: allRows,
+      columns: [
+        { header: "Sale / Customer", value: (r) => saleLabel(r) },
+        {
+          header: "Product",
+          value: (r) =>
+            r.productType ? formatProductLabel(r.productType) : "",
+        },
+        { header: "Source", value: (r) => sourceLabel(r) },
+        { header: "Referred By", value: (r) => personName(r.fromUserId) },
+        { header: "Beneficiary", value: (r) => personName(r.beneficiaryUserId) },
+        {
+          header: "Beneficiary Email",
+          value: (r) => r.beneficiaryUserId?.email || "",
+        },
+        {
+          header: "Level",
+          value: (r) =>
+            r.level ? COMMISSION_LEVEL_LABELS[r.level] || r.level : "",
+        },
+        { header: "Base Amount", value: (r) => r.amountBase ?? 0 },
+        { header: "Rate", value: (r) => formatCommissionRate(r) },
+        { header: "Commission Amount", value: (r) => r.commissionAmount ?? 0 },
+        { header: "Status", value: (r) => r.status || "" },
+        { header: "Date", value: (r) => formatExcelDate(r.createdAt) },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        Cascade entries for Credit Card, Roar Bank, and Motor Vehicle. Each role
-        earns its own % or flat ₹ from the same sale.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Cascade entries for Credit Card, Roar Bank, and Motor Vehicle. Each role
+          earns its own % or flat ₹ from the same sale.
+        </p>
+        <ExportExcelButton onExport={handleExportExcel} />
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard

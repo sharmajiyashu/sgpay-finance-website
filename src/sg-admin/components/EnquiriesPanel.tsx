@@ -15,6 +15,12 @@ import {
 } from "@/sg-admin/lib/services/enquiryService";
 import type { Enquiry, EnquiryStatus } from "@/sg-admin/lib/types/enquiry";
 import { Pagination } from "@/components/ui/Pagination";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 import {
   RecordCard,
   RecordCardActions,
@@ -485,27 +491,102 @@ function EnquiriesPanelInner({
     setPage(1);
   };
 
+  const handleExportExcel = async () => {
+    const allEnquiries = await fetchAllPaginatedPages<Enquiry>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(api.listPath, pageNum, searchQuery, limit, {
+          status: statusFilter || undefined,
+          type: typeFilter || undefined,
+          service: serviceFilter || undefined,
+          fromDate: fromDate || undefined,
+          toDate: toDate || undefined,
+        });
+        const res = await api.getEnquiries(exportUrl);
+        const unwrapped = unwrapList<Enquiry>(
+          res as unknown as Record<string, unknown>,
+          "enquiries"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allEnquiries.length === 0) return 0;
+    const isRoar = serviceFilter === "roar-credit-card";
+    return exportRowsToExcel({
+      filename: isRoar ? "roar-bank-enquiries" : "enquiries",
+      sheetName: isRoar ? "Roar Bank Enquiries" : "Enquiries",
+      rows: allEnquiries,
+      columns: [
+        { header: "Date", value: (e) => formatExcelDate(e.createdAt) },
+        { header: "Name", value: (e) => e.name || "" },
+        { header: "Email", value: (e) => e.email || "" },
+        { header: "Phone", value: (e) => e.phone || "" },
+        { header: "Category", value: (e) => getCategoryLabel(e.type) },
+        { header: "Service", value: (e) => getServiceLabel(e.type, e.service) },
+        { header: "Status", value: (e) => e.status || "" },
+        {
+          header: "Referred By",
+          value: (e) =>
+            typeof e.metadata?.referredByName === "string"
+              ? e.metadata.referredByName
+              : "",
+        },
+        {
+          header: "Referrer Role",
+          value: (e) =>
+            typeof e.metadata?.referredByRole === "string"
+              ? e.metadata.referredByRole
+              : "",
+        },
+        {
+          header: "Referral Code",
+          value: (e) =>
+            typeof e.metadata?.roarRef === "string" ? e.metadata.roarRef : "",
+        },
+        {
+          header: "Partner / Bank",
+          value: (e) =>
+            [e.metadata?.partnerName, e.metadata?.bank]
+              .filter((v): v is string => typeof v === "string" && Boolean(v.trim()))
+              .join(" · "),
+        },
+        { header: "Subject", value: (e) => e.subject || "" },
+        { header: "Message", value: (e) => e.message || "" },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-6">
       {hideHeader ? null : (
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+          </div>
+          <ExportExcelButton onExport={handleExportExcel} />
         </div>
       )}
 
       <div className="space-y-3 rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">Filters</h2>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-            >
-              Clear filters
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {hideHeader && (
+              <ExportExcelButton onExport={handleExportExcel} />
+            )}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
         </div>
         <div
           className={`grid gap-3 sm:grid-cols-2 ${lockedService ? "lg:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-6"}`}

@@ -34,6 +34,12 @@ import { DetailLink } from "@/sg-admin/components/DetailLink";
 import { OrganizationTree } from "@/sg-admin/components/OrganizationTree";
 import { Pagination } from "@/components/ui/Pagination";
 import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 import {
   RecordCard,
   RecordCardField,
@@ -249,6 +255,59 @@ function TeamsWorkspaceInner({ initialTab }: { initialTab: TeamsTab }) {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleExportExcel = async () => {
+    const allMembers = await fetchAllPaginatedPages<TeamMember>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(
+          ADMIN_API_PATHS.teams,
+          pageNum,
+          debouncedSearch,
+          limit,
+          {
+            designation: designationFilter || undefined,
+            stateCode: stateCodeFilter || undefined,
+            isActive: activeFilter || undefined,
+          }
+        );
+        const res = await getTeams(exportUrl);
+        const unwrapped = unwrapList<TeamMember>(
+          res as unknown as Record<string, unknown>,
+          "teams"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allMembers.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "teams",
+      sheetName: "Teams",
+      rows: allMembers,
+      columns: [
+        { header: "Name", value: (m) => teamFullName(m) },
+        { header: "Email", value: (m) => m.email || "" },
+        { header: "Mobile", value: (m) => m.mobile || "" },
+        { header: "Designation", value: (m) => designationLabel(m.designation) },
+        { header: "State Code", value: (m) => m.stateCode || "" },
+        { header: "Territory / City", value: (m) => m.territory || m.city || "" },
+        { header: "Active", value: (m) => m.isActive !== false },
+        {
+          header: "Choice Connect",
+          value: (m) =>
+            m.choiceConnectProfile?.onboarded ? "Onboarded" : "Not onboarded",
+        },
+        {
+          header: "Choice Agent Code",
+          value: (m) => m.choiceConnectProfile?.agentCode || "",
+        },
+        { header: "Created By", value: (m) => createdByLabel(m) },
+        { header: "Joined", value: (m) => formatExcelDate(m.createdAt) },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -260,16 +319,19 @@ function TeamsWorkspaceInner({ initialTab }: { initialTab: TeamsTab }) {
               : "All created team members — State Head, ASM, and RM"}
           </p>
         </div>
-        {canCreate && allowedDesignations.length > 0 && (
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 sm:self-auto"
-          >
-            <IconUserPlus className="h-4 w-4" />
-            Add Team Member
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {activeTab === "list" && <ExportExcelButton onExport={handleExportExcel} />}
+          {canCreate && allowedDesignations.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95"
+            >
+              <IconUserPlus className="h-4 w-4" />
+              Add Team Member
+            </button>
+          )}
+        </div>
       </div>
 
       <PanelTabs

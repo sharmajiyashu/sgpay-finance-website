@@ -175,10 +175,15 @@ export function AgentDashboardContent({ title, showEdit = false }: AgentDashboar
 
       {profile && (
         <KycDocumentUploadSection
+          key={`${profile._id}-${profile.panCard || ""}-${profile.aadhaarCardNumber || ""}`}
           kycStatus={profile.kycStatus}
           kycReviewNote={profile.kycReviewNote}
           panCard={profile.panCard}
           aadhaarCardNumber={profile.aadhaarCardNumber}
+          panCardFile={profile.panCardFile}
+          aadhaarFrontFile={profile.aadhaarFrontFile}
+          aadhaarBackFile={profile.aadhaarBackFile}
+          bankPassbookFile={profile.bankPassbookFile}
         />
       )}
     </div>

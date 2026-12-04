@@ -12,6 +12,12 @@ import {
   RecordCardHeader,
   ResponsiveRecordList,
 } from "@/components/ui/ResponsiveRecordList";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 import type {
   CommissionTransaction,
   CommissionWallet,
@@ -200,7 +206,35 @@ export function CommissionWalletPanel({
       </div>
 
       <div className="space-y-3">
-        <h2 className="px-1 font-semibold">Transaction history</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 className="font-semibold">Transaction history</h2>
+          <ExportExcelButton
+            onExport={async () => {
+              const allTxns = await fetchAllPaginatedPages<CommissionTransaction>({
+                fetchPage: async (pageNum) => {
+                  const res = await api.getTransactions(pageNum);
+                  return {
+                    items: res.transactions || [],
+                    totalPages: res.pagination?.totalPages ?? 1,
+                  };
+                },
+              });
+              if (allTxns.length === 0) return 0;
+              return exportRowsToExcel({
+                filename: "wallet-transactions",
+                sheetName: "Transactions",
+                rows: allTxns,
+                columns: [
+                  { header: "Type", value: (r) => r.type || "" },
+                  { header: "Details", value: (r) => r.description || "" },
+                  { header: "Amount", value: (r) => r.amount ?? 0 },
+                  { header: "Status", value: (r) => r.status || "" },
+                  { header: "Date", value: (r) => formatExcelDate(r.createdAt) },
+                ],
+              });
+            }}
+          />
+        </div>
         <ResponsiveRecordList
           isEmpty={txnData !== undefined && (txnData.transactions || []).length === 0}
           emptyMessage="No transactions yet"
@@ -290,7 +324,37 @@ export function CommissionWalletPanel({
       </div>
 
       <div className="space-y-3">
-        <h2 className="px-1 font-semibold">My withdrawal requests</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 className="font-semibold">My withdrawal requests</h2>
+          <ExportExcelButton
+            onExport={async () => {
+              const allWds = await fetchAllPaginatedPages<CommissionWithdrawal>({
+                fetchPage: async (pageNum) => {
+                  const res = await api.getMyWithdrawals(pageNum);
+                  return {
+                    items: res.withdrawals || [],
+                    totalPages: res.pagination?.totalPages ?? 1,
+                  };
+                },
+              });
+              if (allWds.length === 0) return 0;
+              return exportRowsToExcel({
+                filename: "my-withdrawals",
+                sheetName: "My Withdrawals",
+                rows: allWds,
+                columns: [
+                  { header: "Amount", value: (r) => r.amount ?? 0 },
+                  { header: "Account Holder", value: (r) => r.accountHolderName || "" },
+                  { header: "Bank Name", value: (r) => r.bankName || "" },
+                  { header: "Account Number", value: (r) => r.accountNumber || "" },
+                  { header: "IFSC", value: (r) => r.ifsc || "" },
+                  { header: "Status", value: (r) => r.status || "" },
+                  { header: "Requested", value: (r) => formatExcelDate(r.createdAt) },
+                ],
+              });
+            }}
+          />
+        </div>
         <ResponsiveRecordList
           isEmpty={wdData !== undefined && (wdData.withdrawals || []).length === 0}
           emptyMessage="No withdrawal requests"

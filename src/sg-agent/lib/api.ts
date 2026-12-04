@@ -122,8 +122,12 @@ export async function postForm<T = unknown>(
   config?: AxiosRequestConfig
 ): Promise<T> {
   const { data } = await api.post<ResponseWrapper<T>>(url, formData, {
+    timeout: Math.max(API_CONFIG.timeout, 60000),
     ...config,
-    headers: { "Content-Type": "multipart/form-data", ...(config?.headers ?? {}) },
+    headers: {
+      "Content-Type": undefined as unknown as string,
+      ...(config?.headers ?? {}),
+    },
   });
   if (data.success && data.data !== undefined) return data.data as T;
   throw new Error(data.error ?? "Request failed");

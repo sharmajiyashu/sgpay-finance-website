@@ -19,6 +19,12 @@ import type {
 } from "@/lib/choiceConnect/types";
 import { resolveReferredByName } from "@/lib/choiceConnect/types";
 import { getChoiceConnectDiagnostics } from "@/sg-admin/lib/services/choiceConnectService";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 
 export interface ChoiceConnectSummaryApiClient {
   getSummary: (params: Record<string, string | number | undefined>) => Promise<ChoiceSummaryResponse>;
@@ -391,6 +397,62 @@ export function ChoiceConnectSummaryPanel({
     }
   };
 
+  const handleExportExcel = async () => {
+    const allItems = await fetchAllPaginatedPages<ChoiceRemoteEnquiry>({
+      pageSize: 100,
+      fetchPage: async (pageNum, pageLimit) => {
+        const res = await api.getSummary({
+          page: pageNum,
+          limit: pageLimit,
+          productType: productType || undefined,
+          status: statusFilter || undefined,
+          fromDate: fromDate || undefined,
+          toDate: toDate || undefined,
+        });
+        const items = res.remote?.enquiries ?? [];
+        const total =
+          res.remote?.pagination?.total ??
+          res.remote?.overall.totalRecords ??
+          items.length;
+        const totalPages =
+          res.remote?.pagination?.totalPages ??
+          Math.max(1, Math.ceil(total / pageLimit) || 1);
+        return { items, totalPages };
+      },
+    });
+    if (allItems.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "choice-connect-applications",
+      sheetName: "Choice Connect",
+      rows: allItems,
+      columns: [
+        { header: "Date", value: (e) => formatExcelDate(e.createdAt) },
+        { header: "Customer Name", value: (e) => e.customerName || "" },
+        { header: "Mobile", value: (e) => e.customerMobile || "" },
+        { header: "Email", value: (e) => e.customerEmail || "" },
+        { header: "Service", value: (e) => e.serviceType || "" },
+        { header: "Sub-Service", value: (e) => e.subService || "" },
+        { header: "Bank", value: (e) => e.bankName || "" },
+        { header: "Card Type", value: (e) => e.cardType || "" },
+        { header: "Referred By", value: (e) => resolveReferredByName(e) || "" },
+        { header: "Referrer Role", value: (e) => e.referredByRole || "" },
+        {
+          header: "Source",
+          value: (e) => referredBySourceLabel(e.referredBySource) || "",
+        },
+        {
+          header: "Location",
+          value: (e) =>
+            [e.city, e.district, e.state, e.pincode].filter(Boolean).join(", "),
+        },
+        { header: "Status", value: (e) => e.status || "" },
+        { header: "Sub-status", value: (e) => e.subStatus || "" },
+        { header: "Enquiry ID", value: (e) => e.enquiryId || "" },
+        { header: "UUID", value: (e) => e.uuid || "" },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -403,6 +465,7 @@ export function ChoiceConnectSummaryPanel({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ExportExcelButton onExport={handleExportExcel} />
           <button
             type="button"
             onClick={() => refetch()}
@@ -412,7 +475,7 @@ export function ChoiceConnectSummaryPanel({
             <IconRefresh className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
             Refresh
           </button>
-          {queryScope === "admin" && (
+          {queryScope.startsWith("admin") && (
             <button
               type="button"
               onClick={runFullDiagnostics}

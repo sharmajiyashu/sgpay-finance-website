@@ -14,6 +14,8 @@ import {
 import { getAuthUser, type AuthUser } from "@/sg-admin/lib/api";
 import { hasPermission } from "@/sg-admin/lib/permissions";
 import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import { exportRowsToExcel } from "@/lib/excelExport";
 
 const ROLE_ORDER = ["SUPER_ADMIN", "STATE_HEAD", "ASM", "RM"];
 
@@ -213,13 +215,44 @@ function AdminRolesPageInner() {
 
   const counts = activeRole ? countEnabledFeatures(activeRole) : null;
 
+  const handleExportExcel = async () => {
+    if (!activeRole) return 0;
+    const rows = (activeRole.permissions || []).flatMap((mod) =>
+      Object.entries(mod.features || {}).map(([featureKey, feat]) => ({
+        role: roleTabLabel(activeRole.name),
+        module: mod.moduleName,
+        moduleEnabled: mod.enabled,
+        permissionKey: featureKey,
+        description: featureDescriptionText(feat.description),
+        enabled: Boolean(feat.enabled),
+      }))
+    );
+    if (rows.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: `role-permissions-${activeRole.name.toLowerCase()}`,
+      sheetName: roleTabLabel(activeRole.name),
+      rows,
+      columns: [
+        { header: "Role", value: (r) => r.role },
+        { header: "Module", value: (r) => r.module },
+        { header: "Module Enabled", value: (r) => r.moduleEnabled },
+        { header: "Permission Key", value: (r) => r.permissionKey },
+        { header: "Description", value: (r) => r.description },
+        { header: "Enabled", value: (r) => r.enabled },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Roles & Permissions</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Select a role tab to view and manage its module permissions
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Roles & Permissions</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Select a role tab to view and manage its module permissions
+          </p>
+        </div>
+        {activeRole && <ExportExcelButton onExport={handleExportExcel} />}
       </div>
 
       {error && (

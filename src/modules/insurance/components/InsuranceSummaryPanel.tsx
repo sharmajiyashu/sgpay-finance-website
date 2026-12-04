@@ -18,6 +18,12 @@ import type {
   InsuranceSummaryResponse,
 } from "@/modules/insurance/types";
 import { resolveReferredByName } from "@/lib/choiceConnect/types";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 
 export interface InsuranceSummaryApiClient {
   getSummary: (params: Record<string, string | number | undefined>) => Promise<InsuranceSummaryResponse>;
@@ -219,6 +225,52 @@ export function InsuranceSummaryPanel({
   const remoteTotalPages =
     remotePagination?.totalPages ?? Math.max(1, Math.ceil(remoteTotal / limit) || 1);
 
+  const handleExportExcel = async () => {
+    const allItems = await fetchAllPaginatedPages<InsuranceRemoteEnquiry>({
+      pageSize: 100,
+      fetchPage: async (pageNum, pageLimit) => {
+        const res = await api.getSummary({
+          page: pageNum,
+          limit: pageLimit,
+          status: statusFilter || undefined,
+          fromDate: fromDate || undefined,
+          toDate: toDate || undefined,
+        });
+        const items = res.remote?.enquiries ?? [];
+        const total =
+          res.remote?.pagination?.total ??
+          res.remote?.overall.totalRecords ??
+          items.length;
+        const totalPages =
+          res.remote?.pagination?.totalPages ??
+          Math.max(1, Math.ceil(total / pageLimit) || 1);
+        return { items, totalPages };
+      },
+    });
+    if (allItems.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "motor-insurance-applications",
+      sheetName: "Motor Insurance",
+      rows: allItems,
+      columns: [
+        { header: "Created", value: (e) => formatExcelDate(e.createdAt) },
+        { header: "Customer Name", value: (e) => e.customerName || "" },
+        { header: "Mobile", value: (e) => e.customerMobile || "" },
+        { header: "Email", value: (e) => e.customerEmail || "" },
+        { header: "Service", value: (e) => e.subService || e.serviceType || "" },
+        { header: "Referred By", value: (e) => resolveReferredByName(e) || "" },
+        { header: "Referrer Role", value: (e) => e.referredByRole || "" },
+        {
+          header: "Source",
+          value: (e) => referredSourceLabel(e.referredBySource) || "",
+        },
+        { header: "Status", value: (e) => e.status || "" },
+        { header: "UUID", value: (e) => pickResumeUuid(e) },
+        { header: "Enquiry ID", value: (e) => e.enquiryId || "" },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -229,15 +281,18 @@ export function InsuranceSummaryPanel({
             the same enquiry. Admin / agent referrer is shown when available.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50"
-        >
-          <IconRefresh className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportExcelButton onExport={handleExportExcel} />
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50"
+          >
+            <IconRefresh className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {!data?.authConfigured && data && (

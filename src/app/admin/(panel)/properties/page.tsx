@@ -14,6 +14,8 @@ import {
 import type { AdminProperty } from "@/sg-admin/lib/types/property";
 import { hasPermission } from "@/sg-admin/lib/permissions";
 import { Pagination } from "@/components/ui/Pagination";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import { exportRowsToExcel, fetchAllPaginatedPages } from "@/lib/excelExport";
 import {
   RecordCard,
   RecordCardActions,
@@ -62,6 +64,51 @@ export default function AdminPropertiesPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleExportExcel = async () => {
+    const allProperties = await fetchAllPaginatedPages<AdminProperty>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(
+          ADMIN_API_PATHS.properties,
+          pageNum,
+          debouncedSearch,
+          limit
+        );
+        const res = await getProperties(exportUrl);
+        const unwrapped = unwrapList<AdminProperty>(
+          res as unknown as Record<string, unknown>,
+          "properties"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allProperties.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "properties",
+      sheetName: "Properties",
+      rows: allProperties,
+      columns: [
+        { header: "Name", value: (p) => p.name || "" },
+        { header: "City", value: (p) => p.city || "" },
+        { header: "Location", value: (p) => p.location || "" },
+        { header: "Project Type", value: (p) => p.projectType || "" },
+        { header: "Property Type", value: (p) => p.propertyType || "" },
+        { header: "Status", value: (p) => p.status || "" },
+        { header: "Published", value: (p) => Boolean(p.isPublished) },
+        { header: "Price Range", value: (p) => p.priceRange || "" },
+        {
+          header: "Configurations",
+          value: (p) =>
+            Array.isArray(p.configurations)
+              ? p.configurations.join(", ")
+              : p.configurations || "",
+        },
+      ],
+    });
+  };
+
   return (
     <PropertyAccessGuard>
       <div className="space-y-6">
@@ -72,15 +119,18 @@ export default function AdminPropertiesPage() {
               Manage real estate listings shown on the public website
             </p>
           </div>
-          {canCreate && (
-            <Link
-              href="/admin/properties/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-            >
-              <IconPlus size={16} />
-              Add property
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportExcelButton onExport={handleExportExcel} />
+            {canCreate && (
+              <Link
+                href="/admin/properties/new"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+              >
+                <IconPlus size={16} />
+                Add property
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

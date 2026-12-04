@@ -17,6 +17,12 @@ import {
   RecordCardHeader,
   ResponsiveRecordList,
 } from "@/components/ui/ResponsiveRecordList";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 
 const AGENT_TYPE_LABELS: Record<string, string> = {
   super_distributor: "Super Distributor",
@@ -96,16 +102,65 @@ export default function AgentDownlinePage() {
             Create and manage agents under you
           </p>
         </div>
-        {canCreate.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-          >
-            <IconUserPlus className="h-4 w-4" />
-            Add {(canCreate[0] && AGENT_TYPE_LABELS[canCreate[0]]) || "Agent"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportExcelButton
+            onExport={async () => {
+              const allAgents = await fetchAllPaginatedPages({
+                fetchPage: async (pageNum, limit) => {
+                  const q = new URLSearchParams({
+                    page: String(pageNum),
+                    limit: String(limit),
+                  });
+                  if (searchQuery.trim()) q.set("search", searchQuery.trim());
+                  const res = await getDownline(
+                    `${AGENT_API_PATHS.downline}?${q.toString()}`
+                  );
+                  return {
+                    items: res.agents || [],
+                    totalPages: res.pagination?.totalPages ?? 1,
+                  };
+                },
+              });
+              if (allAgents.length === 0) return 0;
+              return exportRowsToExcel({
+                filename: "my-downline-agents",
+                sheetName: "Downline",
+                rows: allAgents,
+                columns: [
+                  {
+                    header: "Name",
+                    value: (a) =>
+                      [a.firstName, a.lastName].filter(Boolean).join(" ") ||
+                      a.email ||
+                      "",
+                  },
+                  { header: "Email", value: (a) => a.email || "" },
+                  { header: "Mobile", value: (a) => a.mobile || "" },
+                  {
+                    header: "Type",
+                    value: (a) =>
+                      a.agentType
+                        ? AGENT_TYPE_LABELS[a.agentType] || a.agentType
+                        : "",
+                  },
+                  { header: "City", value: (a) => a.city || "" },
+                  { header: "Status", value: (a) => a.status || "" },
+                  { header: "Joined", value: (a) => formatExcelDate(a.createdAt) },
+                ],
+              });
+            }}
+          />
+          {canCreate.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+            >
+              <IconUserPlus className="h-4 w-4" />
+              Add {(canCreate[0] && AGENT_TYPE_LABELS[canCreate[0]]) || "Agent"}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="relative">

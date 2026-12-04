@@ -22,6 +22,12 @@ import { AGENT_TYPE_LABELS } from "@/sg-admin/lib/types/hierarchy";
 import { OrganizationTree } from "@/sg-admin/components/OrganizationTree";
 import { Pagination } from "@/components/ui/Pagination";
 import { PanelTabs, type PanelTabItem } from "@/components/ui/PanelTabs";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 import {
   RecordCard,
   RecordCardField,
@@ -79,6 +85,39 @@ const KYC_OPTIONS = [
   { value: "pending", label: "Not verified" },
   { value: "rejected", label: "Rejected" },
 ];
+
+function kycDocCount(agent: Agent): number {
+  return [
+    agent.panCardFile,
+    agent.aadhaarFrontFile,
+    agent.aadhaarBackFile,
+    agent.bankPassbookFile,
+  ].filter(Boolean).length;
+}
+
+function AgentKycCell({ agent }: { agent: Agent }) {
+  const docCount = kycDocCount(agent);
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span
+        className={twMerge(
+          "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+          kycBadgeClass(agent.kycStatus)
+        )}
+      >
+        {kycLabel(agent.kycStatus)}
+      </span>
+      {(docCount > 0 || agent.kycStatus === "submitted") && (
+        <Link
+          href={`${agentDetailHref(agent._id)}?tab=kyc`}
+          className="text-[11px] font-medium text-primary hover:underline"
+        >
+          {docCount > 0 ? `Review KYC (${docCount}/4 docs)` : "Review KYC"}
+        </Link>
+      )}
+    </div>
+  );
+}
 
 function resolveAgentsTab(param: string | null, initialTab: AgentsTab): AgentsTab {
   if (param === "tree") return "tree";
@@ -281,6 +320,67 @@ function AdminAgentsPanelInner({ initialTab }: { initialTab: AgentsTab }) {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleExportExcel = async () => {
+    const allAgents = await fetchAllPaginatedPages<Agent>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(ADMIN_API_PATHS.agents, pageNum, searchQuery, limit, {
+          status: statusFilter || undefined,
+          agentType: typeFilter || undefined,
+          kycStatus: kycFilter || undefined,
+        });
+        const res = await getAgents(exportUrl);
+        const unwrapped = unwrapList<Agent>(
+          res as unknown as Record<string, unknown>,
+          "agents"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allAgents.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "agents",
+      sheetName: "Agents",
+      rows: allAgents,
+      columns: [
+        { header: "Name", value: (a) => agentFullName(a) },
+        { header: "Email", value: (a) => a.email || "" },
+        { header: "Mobile", value: (a) => a.mobile || "" },
+        {
+          header: "Type",
+          value: (a) =>
+            a.agentType ? AGENT_TYPE_LABELS[a.agentType] || a.agentType : "",
+        },
+        { header: "Status", value: (a) => a.status ?? "pending" },
+        { header: "KYC Status", value: (a) => kycLabel(a.kycStatus) },
+        { header: "PAN", value: (a) => a.panCard || "" },
+        { header: "Aadhaar", value: (a) => a.aadhaarCardNumber || "" },
+        { header: "City", value: (a) => a.city || "" },
+        { header: "Address", value: (a) => a.address || "" },
+        {
+          header: "Commission %",
+          value: (a) =>
+            typeof a.commissionPercent === "number"
+              ? `${a.commissionPercent}%`
+              : "Default",
+        },
+        {
+          header: "Choice Connect",
+          value: (a) =>
+            a.choiceConnectProfile?.onboarded ? "Onboarded" : "Not onboarded",
+        },
+        {
+          header: "Choice Agent Code",
+          value: (a) => a.choiceConnectProfile?.agentCode || "",
+        },
+        { header: "Created By", value: (a) => createdByLabel(a) },
+        { header: "Joined", value: (a) => formatExcelDate(a.createdAt) },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -292,16 +392,19 @@ function AdminAgentsPanelInner({ initialTab }: { initialTab: AgentsTab }) {
               : "All statuses by default. Pending approvals are highlighted."}
           </p>
         </div>
-        {canCreate && allowedTypes.length > 0 && (
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 sm:self-auto"
-          >
-            <IconUserPlus className="h-4 w-4" />
-            Add Agent
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {activeTab === "list" && <ExportExcelButton onExport={handleExportExcel} />}
+          {canCreate && allowedTypes.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95"
+            >
+              <IconUserPlus className="h-4 w-4" />
+              Add Agent
+            </button>
+          )}
+        </div>
       </div>
 
       <PanelTabs
@@ -509,14 +612,7 @@ function AdminAgentsPanelInner({ initialTab }: { initialTab: AgentsTab }) {
                       : "—"}
                   </td>
                   <td className="px-4 py-3">
-                    <span
-                      className={twMerge(
-                        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                        kycBadgeClass(agent.kycStatus)
-                      )}
-                    >
-                      {kycLabel(agent.kycStatus)}
-                    </span>
+                    <AgentKycCell agent={agent} />
                   </td>
                   <td className="px-4 py-3">
                     <div>{agent.email}</div>
@@ -626,19 +722,7 @@ function AdminAgentsPanelInner({ initialTab }: { initialTab: AgentsTab }) {
                 value={agent.agentType ? AGENT_TYPE_LABELS[agent.agentType] || agent.agentType : "—"}
               />
               <RecordCardField label="Created by" value={createdByLabel(agent)} />
-              <RecordCardField
-                label="KYC"
-                value={
-                  <span
-                    className={twMerge(
-                      "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                      kycBadgeClass(agent.kycStatus)
-                    )}
-                  >
-                    {kycLabel(agent.kycStatus)}
-                  </span>
-                }
-              />
+              <RecordCardField label="KYC" value={<AgentKycCell agent={agent} />} />
               <RecordCardField label="City" value={agent.city || "—"} />
               <RecordCardField
                 label="Commission"

@@ -10,6 +10,12 @@ import { ADMIN_API_PATHS } from "@/lib/config/env";
 import { getUsers, updateUserActive } from "@/sg-admin/lib/services/userService";
 import type { AppUser } from "@/sg-admin/lib/types/user";
 import { Pagination } from "@/components/ui/Pagination";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 import {
   RecordCard,
   RecordCardField,
@@ -53,13 +59,57 @@ export default function AdminUsersPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleExportExcel = async () => {
+    const allUsers = await fetchAllPaginatedPages<AppUser>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(
+          ADMIN_API_PATHS.users,
+          pageNum,
+          searchQuery,
+          limit,
+          { isActive: activeFilter || undefined }
+        );
+        const res = await getUsers(exportUrl);
+        const unwrapped = unwrapList<AppUser>(
+          res as unknown as Record<string, unknown>,
+          "users"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allUsers.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "users",
+      sheetName: "Users",
+      rows: allUsers,
+      columns: [
+        { header: "Name", value: (u) => userLabel(u) },
+        { header: "Email", value: (u) => u.email ?? "" },
+        {
+          header: "Mobile",
+          value: (u) =>
+            u.mobile ? `+${u.extension ?? ""}${u.mobile}` : "",
+        },
+        { header: "Verified", value: (u) => Boolean(u.isVerified) },
+        { header: "Status", value: (u) => (u.isActive !== false ? "Active" : "Inactive") },
+        { header: "Joined", value: (u) => formatExcelDate(u.createdAt) },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Users</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage registered app users
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Users</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage registered app users
+          </p>
+        </div>
+        <ExportExcelButton onExport={handleExportExcel} />
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

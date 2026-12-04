@@ -5,11 +5,23 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { uploadKycDocuments } from "@/sg-agent/lib/services/agentProfileService";
 
+type UploadedDocRef = { url?: string; mimetype?: string } | string | null | undefined;
+
 interface KycDocumentUploadSectionProps {
   kycStatus?: string;
   kycReviewNote?: string;
   panCard?: string;
   aadhaarCardNumber?: string;
+  panCardFile?: UploadedDocRef;
+  aadhaarFrontFile?: UploadedDocRef;
+  aadhaarBackFile?: UploadedDocRef;
+  bankPassbookFile?: UploadedDocRef;
+}
+
+function docUrl(value: UploadedDocRef): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  return value.url || null;
 }
 
 export function KycDocumentUploadSection({
@@ -17,6 +29,10 @@ export function KycDocumentUploadSection({
   kycReviewNote,
   panCard = "",
   aadhaarCardNumber = "",
+  panCardFile,
+  aadhaarFrontFile,
+  aadhaarBackFile,
+  bankPassbookFile,
 }: KycDocumentUploadSectionProps) {
   const queryClient = useQueryClient();
 
@@ -31,10 +47,13 @@ export function KycDocumentUploadSection({
     aadhaarBackFile?: File;
     bankPassbookFile?: File;
   }>({});
+  const [fileResetKey, setFileResetKey] = useState(0);
 
   const uploadMutation = useMutation({
     mutationFn: uploadKycDocuments,
     onSuccess: () => {
+      setFiles({});
+      setFileResetKey((k) => k + 1);
       queryClient.invalidateQueries({ queryKey: ["agent-profile"] });
       toast.success("KYC documents uploaded successfully! Sent for verification.");
     },
@@ -74,6 +93,16 @@ export function KycDocumentUploadSection({
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          const hasAnyFile = Boolean(
+            files.panCardFile ||
+              files.aadhaarFrontFile ||
+              files.aadhaarBackFile ||
+              files.bankPassbookFile
+          );
+          if (!hasAnyFile && !form.panCard.trim() && !form.aadhaarCardNumber.trim()) {
+            toast.error("Please select KYC document(s) or enter PAN / Aadhaar number");
+            return;
+          }
           uploadMutation.mutate({
             panCard: form.panCard.trim(),
             aadhaarCardNumber: form.aadhaarCardNumber.trim(),
@@ -112,23 +141,31 @@ export function KycDocumentUploadSection({
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <FileInputCard
+            key={`pan-${fileResetKey}`}
             label="PAN Card Copy"
             file={files.panCardFile}
+            existingUrl={docUrl(panCardFile)}
             onChange={(file) => setFiles((p) => ({ ...p, panCardFile: file }))}
           />
           <FileInputCard
+            key={`af-${fileResetKey}`}
             label="Aadhaar Front Copy"
             file={files.aadhaarFrontFile}
+            existingUrl={docUrl(aadhaarFrontFile)}
             onChange={(file) => setFiles((p) => ({ ...p, aadhaarFrontFile: file }))}
           />
           <FileInputCard
+            key={`ab-${fileResetKey}`}
             label="Aadhaar Back Copy"
             file={files.aadhaarBackFile}
+            existingUrl={docUrl(aadhaarBackFile)}
             onChange={(file) => setFiles((p) => ({ ...p, aadhaarBackFile: file }))}
           />
           <FileInputCard
+            key={`bp-${fileResetKey}`}
             label="Bank Passbook / Cheque"
             file={files.bankPassbookFile}
+            existingUrl={docUrl(bankPassbookFile)}
             onChange={(file) => setFiles((p) => ({ ...p, bankPassbookFile: file }))}
           />
         </div>
@@ -150,22 +187,34 @@ export function KycDocumentUploadSection({
 function FileInputCard({
   label,
   file,
+  existingUrl,
   onChange,
 }: {
   label: string;
   file?: File;
+  existingUrl?: string | null;
   onChange: (file?: File) => void;
 }) {
   return (
     <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center">
       <p className="text-xs font-semibold text-foreground">{label}</p>
+      {existingUrl ? (
+        <a
+          href={existingUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-1 inline-block text-[11px] font-medium text-primary hover:underline"
+        >
+          Uploaded · View
+        </a>
+      ) : null}
       <input
         type="file"
         accept="image/*,application/pdf"
-        className="mt-2 text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-medium hover:file:bg-muted/80"
+        className="mt-2 w-full text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-medium hover:file:bg-muted/80"
         onChange={(e) => onChange(e.target.files?.[0])}
       />
-      {file && <p className="mt-1 truncate text-[10px] text-emerald-600 font-medium">{file.name}</p>}
+      {file && <p className="mt-1 truncate text-[10px] font-medium text-emerald-600">{file.name}</p>}
     </div>
   );
 }

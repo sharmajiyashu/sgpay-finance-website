@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CreateTree } from "@/sg-admin/components/CreateTree";
@@ -33,10 +33,17 @@ function initialsFromName(name: string) {
   return ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase() || "A";
 }
 
-function mediaUrl(file?: { url?: string } | string | null): string | null {
+function mediaUrl(file?: { url?: string; mimetype?: string } | string | null): string | null {
   if (!file) return null;
   if (typeof file === "string") return file;
   return file.url || null;
+}
+
+function isPdfMedia(file?: { url?: string; mimetype?: string } | string | null): boolean {
+  if (!file) return false;
+  if (typeof file === "object" && file.mimetype === "application/pdf") return true;
+  const url = mediaUrl(file) || "";
+  return url.toLowerCase().includes(".pdf");
 }
 
 function accountTone(status?: string): "success" | "warning" | "danger" | "neutral" {
@@ -46,12 +53,26 @@ function accountTone(status?: string): "success" | "warning" | "danger" | "neutr
   return "neutral";
 }
 
+function resolveAgentTab(raw: string | null): string {
+  if (raw === "tree" || raw === "kyc") return raw;
+  return "overview";
+}
+
 export default function AdminAgentDetailPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading agent...</p>}>
+      <AdminAgentDetailContent />
+    </Suspense>
+  );
+}
+
+function AdminAgentDetailContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const id = String(params.id || "");
   const queryClient = useQueryClient();
   const canUpdate = hasPermission("admin:agent:update");
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(() => resolveAgentTab(searchParams.get("tab")));
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-agent-detail", id],
@@ -216,10 +237,10 @@ export default function AdminAgentDetailPage() {
               </p>
             ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
-              <KycDoc title="PAN card" url={mediaUrl(agent.panCardFile)} />
-              <KycDoc title="Aadhaar front" url={mediaUrl(agent.aadhaarFrontFile)} />
-              <KycDoc title="Aadhaar back" url={mediaUrl(agent.aadhaarBackFile)} />
-              <KycDoc title="Bank passbook" url={mediaUrl(agent.bankPassbookFile)} />
+              <KycDoc title="PAN card" file={agent.panCardFile} />
+              <KycDoc title="Aadhaar front" file={agent.aadhaarFrontFile} />
+              <KycDoc title="Aadhaar back" file={agent.aadhaarBackFile} />
+              <KycDoc title="Bank passbook" file={agent.bankPassbookFile} />
             </div>
           </DetailSection>
 
@@ -244,15 +265,35 @@ export default function AdminAgentDetailPage() {
   );
 }
 
-function KycDoc({ title, url }: { title: string; url: string | null }) {
+function KycDoc({
+  title,
+  file,
+}: {
+  title: string;
+  file?: { url?: string; mimetype?: string } | string | null;
+}) {
+  const url = mediaUrl(file);
+  const pdf = isPdfMedia(file);
+
   return (
     <div className="rounded-xl border border-border bg-background p-4">
       <p className="text-sm font-medium text-foreground">{title}</p>
       {url ? (
-        <a href={url} target="_blank" rel="noreferrer" className="mt-2 block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={title} className="max-h-56 w-full rounded-lg bg-muted object-contain" />
-        </a>
+        pdf ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"
+          >
+            Open PDF Document &rarr;
+          </a>
+        ) : (
+          <a href={url} target="_blank" rel="noreferrer" className="mt-2 block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt={title} className="max-h-56 w-full rounded-lg bg-muted object-contain" />
+          </a>
+        )
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">Not uploaded</p>
       )}

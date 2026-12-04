@@ -12,6 +12,10 @@ export interface AgentProfile {
   kycStatus?: string;
   kycReviewNote?: string;
   aadhaarCardNumber?: string;
+  panCardFile?: { url?: string; mimetype?: string } | string;
+  aadhaarFrontFile?: { url?: string; mimetype?: string } | string;
+  aadhaarBackFile?: { url?: string; mimetype?: string } | string;
+  bankPassbookFile?: { url?: string; mimetype?: string } | string;
   status?: string;
   profileImage?: { url?: string } | string;
   createdAt?: string;

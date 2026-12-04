@@ -23,6 +23,12 @@ import {
 import { money, payoutStatusClass } from "@/components/commissions/CommissionWalletPanel";
 import { getAuthUser, type AuthUser } from "@/sg-admin/lib/api";
 import { hasPermission } from "@/sg-admin/lib/permissions";
+import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
+import {
+  exportRowsToExcel,
+  fetchAllPaginatedPages,
+  formatExcelDate,
+} from "@/lib/excelExport";
 
 function personName(person?: {
   firstName?: string;
@@ -81,11 +87,54 @@ export function CommissionWithdrawalsPanel() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const handleExportExcel = async () => {
+    const allWithdrawals = await fetchAllPaginatedPages<CommissionWithdrawal>({
+      fetchPage: async (pageNum, limit) => {
+        const exportUrl = listUrl(
+          ADMIN_API_PATHS.commissionWithdrawals,
+          pageNum,
+          "",
+          limit,
+          { status: statusFilter || undefined }
+        );
+        const res = await getCommissionWithdrawals(exportUrl);
+        const unwrapped = unwrapList<CommissionWithdrawal>(
+          res as unknown as Record<string, unknown>,
+          "withdrawals"
+        );
+        return {
+          items: unwrapped.items,
+          totalPages: unwrapped.pagination?.totalPages ?? 1,
+        };
+      },
+    });
+    if (allWithdrawals.length === 0) return 0;
+    return exportRowsToExcel({
+      filename: "commission-withdrawals",
+      sheetName: "Withdrawals",
+      rows: allWithdrawals,
+      columns: [
+        { header: "User", value: (w) => personName(w.userId) },
+        { header: "Email", value: (w) => w.userId?.email || "" },
+        { header: "Amount", value: (w) => w.amount ?? 0 },
+        { header: "Account Holder", value: (w) => w.accountHolderName || "" },
+        { header: "Bank Name", value: (w) => w.bankName || "" },
+        { header: "Account Number", value: (w) => w.accountNumber || "" },
+        { header: "IFSC", value: (w) => w.ifsc || "" },
+        { header: "Status", value: (w) => w.status || "" },
+        { header: "Requested", value: (w) => formatExcelDate(w.createdAt) },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        Review commission withdrawal requests and mark them paid after transfer
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Review commission withdrawal requests and mark them paid after transfer
+        </p>
+        <ExportExcelButton onExport={handleExportExcel} />
+      </div>
 
       <select
         value={statusFilter}
